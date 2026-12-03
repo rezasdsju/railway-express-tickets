@@ -13,6 +13,7 @@ import {
 } from "lucide-react"
 
 import { authClient } from "@/lib/auth-client"
+import { canAccessDashboard, roleOf } from "@/lib/roles"
 import { cn } from "@/lib/utils"
 
 const focusRing =
@@ -56,7 +57,18 @@ export function DashboardSidebar() {
   const { data: session, isPending } = authClient.useSession()
 
   const user = session?.user
-  const role = (user as { role?: string } | undefined)?.role ?? "PASSENGER"
+  const role = roleOf(user)
+  const visibleGroups =
+    user && !isPending
+      ? navGroups
+          .map((group) => ({
+            ...group,
+            items: group.items.filter((item) =>
+              canAccessDashboard(item.href, role)
+            ),
+          }))
+          .filter((group) => group.items.length > 0)
+      : []
 
   return (
     <>
@@ -64,8 +76,18 @@ export function DashboardSidebar() {
         aria-label="Dashboard"
         className="-mx-4 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6 lg:hidden"
       >
-        <ul className="flex w-max items-center gap-1.5">
-          {navGroups.flatMap((group) => group.items).map((item) => {
+        {isPending ? (
+          <div aria-hidden="true" className="flex items-center gap-1.5">
+            {[0, 1, 2].map((item) => (
+              <span
+                key={item}
+                className="h-9 w-24 animate-pulse rounded-full bg-white/10"
+              />
+            ))}
+          </div>
+        ) : (
+          <ul className="flex w-max items-center gap-1.5">
+            {visibleGroups.flatMap((group) => group.items).map((item) => {
             const active = isActivePath(pathname, item)
             const Icon = item.icon
             return (
@@ -86,8 +108,9 @@ export function DashboardSidebar() {
                 </Link>
               </li>
             )
-          })}
-        </ul>
+            })}
+          </ul>
+        )}
       </nav>
 
       <aside className="hidden lg:flex lg:flex-col lg:gap-6 lg:self-start">
@@ -100,7 +123,17 @@ export function DashboardSidebar() {
           </p>
 
           <div className="mt-5 flex flex-col gap-5">
-            {navGroups.map((group) => (
+            {isPending ? (
+              <div aria-hidden="true" className="flex flex-col gap-1.5">
+                {[0, 1, 2, 3].map((item) => (
+                  <span
+                    key={item}
+                    className="h-8 animate-pulse rounded-lg bg-white/5"
+                  />
+                ))}
+              </div>
+            ) : (
+              visibleGroups.map((group) => (
               <div key={group.label}>
                 <p className="px-1 font-mono text-[9px] tracking-[0.2em] text-[#7E938B] uppercase">
                   {group.label}
@@ -136,7 +169,8 @@ export function DashboardSidebar() {
                   })}
                 </ul>
               </div>
-            ))}
+              ))
+            )}
           </div>
         </div>
 

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation"
 import { Menu, X } from "lucide-react"
 
 import { authClient } from "@/lib/auth-client"
+import { isStaffRole, roleOf } from "@/lib/roles"
 import { cn } from "@/lib/utils"
 
 const focusRing =
@@ -64,6 +65,28 @@ function UserAvatar({ src }: { src?: string | null }) {
   )
 }
 
+function UserIdentity({
+  user,
+  role,
+}: {
+  user: { name: string; image?: string | null }
+  role: string
+}) {
+  return (
+    <>
+      <UserAvatar src={user.image} />
+      <span className="flex min-w-0 flex-col leading-none">
+        <span className="max-w-[9rem] truncate text-[13px] font-medium text-[#F4F1E8]">
+          {user.name}
+        </span>
+        <span className="mt-1 font-mono text-[9px] tracking-[0.18em] text-[#8FA39B] uppercase">
+          {role}
+        </span>
+      </span>
+    </>
+  )
+}
+
 export function Navbar() {
   const router = useRouter()
   const { data: session, isPending } = authClient.useSession()
@@ -72,13 +95,13 @@ export function Navbar() {
   const toggleRef = React.useRef<HTMLButtonElement>(null)
 
   const user = session?.user
-  const role =
-    (user as { role?: string } | undefined)?.role ?? "PASSENGER"
+  const role = roleOf(user)
+  const showDashboard = Boolean(user) && isStaffRole(role)
 
   const links = [
     { href: "#search", label: "Search trains" },
     { href: "/bookings", label: "My bookings" },
-    ...(user ? [{ href: "/dashboard", label: "Dashboard" }] : []),
+    ...(showDashboard ? [{ href: "/dashboard", label: "Dashboard" }] : []),
     { href: "/help", label: "Help" },
   ]
 
@@ -154,23 +177,21 @@ export function Navbar() {
             />
           ) : user ? (
             <div className="hidden items-center gap-3 md:flex">
-              <Link
-                href="/dashboard"
-                className={cn(
-                  "flex items-center gap-2.5 rounded-full border border-white/10 bg-white/[0.04] py-1 pr-3.5 pl-1 transition-colors hover:border-white/20 hover:bg-white/[0.07]",
-                  focusRing
-                )}
-              >
-                <UserAvatar src={user.image} />
-                <span className="flex min-w-0 flex-col leading-none">
-                  <span className="max-w-[9rem] truncate text-[13px] font-medium text-[#F4F1E8]">
-                    {user.name}
-                  </span>
-                  <span className="mt-1 font-mono text-[9px] tracking-[0.18em] text-[#8FA39B] uppercase">
-                    {role}
-                  </span>
-                </span>
-              </Link>
+              {showDashboard ? (
+                <Link
+                  href="/dashboard"
+                  className={cn(
+                    "flex items-center gap-2.5 rounded-full border border-white/10 bg-white/[0.04] py-1 pr-3.5 pl-1 transition-colors hover:border-white/20 hover:bg-white/[0.07]",
+                    focusRing
+                  )}
+                >
+                  <UserIdentity user={user} role={role} />
+                </Link>
+              ) : (
+                <div className="flex items-center gap-2.5 rounded-full border border-white/10 bg-white/[0.04] py-1 pr-3.5 pl-1">
+                  <UserIdentity user={user} role={role} />
+                </div>
+              )}
 
               <button
                 type="button"

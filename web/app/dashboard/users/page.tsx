@@ -24,8 +24,8 @@ export default function DashboardUsersPage() {
       </header>
 
       <p className="rounded-xl border border-[#F2B441]/20 bg-[#F2B441]/5 px-4 py-3 text-xs leading-relaxed text-[#C7B58A]">
-        Temporary access: role checks are not enforced yet, so any signed-in
-        account can change roles. This becomes Admin-only before release.
+        Admin only. Operators and passengers are redirected away from this
+        page, and the API rejects their role changes.
       </p>
 
       <UserRoleManager />
