@@ -1,19 +1,27 @@
-import { Button } from "@/components/ui/button"
+import type { Metadata } from "next"
+
+import { Hero } from "@/components/site/hero"
+import { Navbar } from "@/components/site/navbar"
+
+export const metadata: Metadata = {
+  title: "Railway Express — Train tickets in Bangladesh",
+  description:
+    "Search trains by departure station, destination, and travel date, then book your seat.",
+}
 
 export default function Page() {
   return (
-    <div className="flex min-h-svh p-6">
-      <div className="flex max-w-md min-w-0 flex-col gap-4 text-sm leading-loose">
-        <div>
-          <h1 className="font-medium">Project ready!</h1>
-          <p>You may now add components and start building.</p>
-          <p>We&apos;ve already added the button component for you.</p>
-          <Button className="mt-2">Button</Button>
-        </div>
-        <div className="font-mono text-xs text-muted-foreground">
-          (Press <kbd>d</kbd> to toggle dark mode)
-        </div>
-      </div>
+    <div className="min-h-svh bg-[#08110F]">
+      <a
+        href="#search"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:rounded-lg focus:bg-[#F2B441] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[#08110F]"
+      >
+        Skip to train search
+      </a>
+      <Navbar />
+      <main>
+        <Hero />
+      </main>
     </div>
   )
 }
