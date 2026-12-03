@@ -21,12 +21,12 @@ const errorMessages: Record<string, string> = {
   EMAIL_NOT_VERIFIED: "Verify your email address before signing in.",
 }
 
-// SCR-004 routes each role to its landing screen. The staff landing (SCR-013)
-// is not built yet, so staff return home until that screen exists.
+// SCR-004 routes each role to its landing screen. Staff land in the
+// dashboard workspace; passengers continue to the public site.
 const landingByRole: Record<string, string> = {
   PASSENGER: "/",
-  OPERATOR: "/",
-  ADMIN: "/",
+  OPERATOR: "/dashboard",
+  ADMIN: "/dashboard",
 }
 
 export function SignInForm() {
