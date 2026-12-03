@@ -18,29 +18,35 @@ function sendError(
   })
 }
 
-// NOTE: sign-in is required, but the Admin-only rule from BINV-016 is
-// intentionally not enforced yet, matching the current dashboard scope.
-// Tighten this to `session.user.role === "ADMIN"` before this ships.
-async function getSessionUser(req: Request) {
+// BINV-016: only Admin manages users and roles. The role is read from the
+// server-side session, never from the request.
+async function requireAdmin(req: Request, res: Response) {
   const session = await auth.api.getSession({
     headers: fromNodeHeaders(req.headers),
   })
-  return session?.user ?? null
+
+  if (!session) {
+    sendError(res, 401, "UNAUTHENTICATED", "Sign in to continue.")
+    return false
+  }
+
+  if ((session.user as { role?: string }).role !== "ADMIN") {
+    sendError(res, 403, "FORBIDDEN", "Only Admins can manage users and roles.")
+    return false
+  }
+
+  return true
 }
 
 const listUsers = async (req: Request, res: Response) => {
-  if (!(await getSessionUser(req))) {
-    return sendError(res, 401, "UNAUTHENTICATED", "Sign in to continue.")
-  }
+  if (!(await requireAdmin(req, res))) return
 
   const users = await identityService.listUsers()
   res.send({ data: users })
 }
 
 const updateUserRole = async (req: Request, res: Response) => {
-  if (!(await getSessionUser(req))) {
-    return sendError(res, 401, "UNAUTHENTICATED", "Sign in to continue.")
-  }
+  if (!(await requireAdmin(req, res))) return
 
   const userId = req.params.userId
   if (typeof userId !== "string") {
