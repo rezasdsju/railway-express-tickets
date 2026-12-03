@@ -2,18 +2,14 @@
 
 import * as React from "react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { Menu, X } from "lucide-react"
 
+import { authClient } from "@/lib/auth-client"
 import { cn } from "@/lib/utils"
 
 const focusRing =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F2B441] focus-visible:ring-offset-2 focus-visible:ring-offset-[#08110F]"
-
-const links = [
-  { href: "#search", label: "Search trains" },
-  { href: "/bookings", label: "My bookings" },
-  { href: "/help", label: "Help" },
-]
 
 function RailMark() {
   return (
@@ -37,9 +33,54 @@ function RailMark() {
   )
 }
 
+function DefaultAvatar() {
+  return (
+    <svg viewBox="0 0 32 32" className="size-full" aria-hidden="true">
+      <rect width="32" height="32" fill="#173A30" />
+      <circle cx="16" cy="12" r="5" fill="#9DB3AB" />
+      <path
+        d="M5.5 30c0-5.8 4.7-9.5 10.5-9.5S26.5 24.2 26.5 30"
+        fill="#9DB3AB"
+      />
+    </svg>
+  )
+}
+
+function UserAvatar({ src }: { src?: string | null }) {
+  return (
+    <span className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-full border border-white/15 bg-[#173A30]">
+      {src ? (
+        // eslint-disable-next-line @next/next/no-img-element -- avatar URLs come from the auth provider
+        <img
+          src={src}
+          alt=""
+          className="size-full object-cover"
+          referrerPolicy="no-referrer"
+        />
+      ) : (
+        <DefaultAvatar />
+      )}
+    </span>
+  )
+}
+
 export function Navbar() {
+  const router = useRouter()
+  const { data: session, isPending } = authClient.useSession()
   const [open, setOpen] = React.useState(false)
+  const [signingOut, setSigningOut] = React.useState(false)
   const toggleRef = React.useRef<HTMLButtonElement>(null)
+
+  const user = session?.user
+  const role =
+    (user as { role?: string } | undefined)?.role ?? "PASSENGER"
+
+  const links = [
+    { href: "#search", label: "Search trains" },
+    { href: "/bookings", label: "My bookings" },
+    ...(user ? [{ href: "/dashboard", label: "Dashboard" }] : []),
+    { href: "/help", label: "Help" },
+  ]
 
   React.useEffect(() => {
     if (!open) return
@@ -53,6 +94,20 @@ export function Navbar() {
     document.addEventListener("keydown", onKeyDown)
     return () => document.removeEventListener("keydown", onKeyDown)
   }, [open])
+
+  async function handleSignOut() {
+    if (signingOut) return
+    setSigningOut(true)
+
+    try {
+      await authClient.signOut()
+    } finally {
+      setOpen(false)
+      setSigningOut(false)
+      router.push("/")
+      router.refresh()
+    }
+  }
 
   return (
     <header className="sticky top-0 z-40 border-b border-white/10 bg-[#08110F]/85 backdrop-blur-md">
@@ -76,7 +131,7 @@ export function Navbar() {
           </span>
         </Link>
 
-        <nav aria-label="Primary" className="hidden items-center gap-1 md:flex">
+        <nav aria-label="Primary" className="hidden items-center gap-1 lg:flex">
           {links.map((link) => (
             <Link
               key={link.href}
@@ -92,15 +147,54 @@ export function Navbar() {
         </nav>
 
         <div className="flex items-center gap-2">
-          <Link
-            href="/sign-in"
-            className={cn(
-              "hidden rounded-full bg-[#F2B441] px-4 py-2 text-sm font-semibold text-[#08110F] transition-colors hover:bg-[#F7C567] md:inline-flex",
-              focusRing
-            )}
-          >
-            Sign in
-          </Link>
+          {isPending ? (
+            <span
+              aria-hidden="true"
+              className="hidden h-9 w-28 animate-pulse rounded-full bg-white/10 md:block"
+            />
+          ) : user ? (
+            <div className="hidden items-center gap-3 md:flex">
+              <Link
+                href="/dashboard"
+                className={cn(
+                  "flex items-center gap-2.5 rounded-full border border-white/10 bg-white/[0.04] py-1 pr-3.5 pl-1 transition-colors hover:border-white/20 hover:bg-white/[0.07]",
+                  focusRing
+                )}
+              >
+                <UserAvatar src={user.image} />
+                <span className="flex min-w-0 flex-col leading-none">
+                  <span className="max-w-[9rem] truncate text-[13px] font-medium text-[#F4F1E8]">
+                    {user.name}
+                  </span>
+                  <span className="mt-1 font-mono text-[9px] tracking-[0.18em] text-[#8FA39B] uppercase">
+                    {role}
+                  </span>
+                </span>
+              </Link>
+
+              <button
+                type="button"
+                onClick={handleSignOut}
+                disabled={signingOut}
+                className={cn(
+                  "rounded-full border border-white/15 px-3.5 py-2 text-sm text-[#C7D4CF] transition-colors hover:border-white/25 hover:bg-white/5 hover:text-[#F4F1E8] disabled:opacity-60",
+                  focusRing
+                )}
+              >
+                {signingOut ? "Signing out…" : "Sign out"}
+              </button>
+            </div>
+          ) : (
+            <Link
+              href="/sign-in"
+              className={cn(
+                "hidden rounded-full bg-[#F2B441] px-4 py-2 text-sm font-semibold text-[#08110F] transition-colors hover:bg-[#F7C567] md:inline-flex",
+                focusRing
+              )}
+            >
+              Sign in
+            </Link>
+          )}
 
           <button
             ref={toggleRef}
@@ -110,7 +204,7 @@ export function Navbar() {
             aria-label={open ? "Close menu" : "Open menu"}
             onClick={() => setOpen((value) => !value)}
             className={cn(
-              "inline-flex size-10 items-center justify-center rounded-lg border border-white/15 text-[#F4F1E8] transition-colors hover:bg-white/5 md:hidden",
+              "inline-flex size-10 items-center justify-center rounded-lg border border-white/15 text-[#F4F1E8] transition-colors hover:bg-white/5 lg:hidden",
               focusRing
             )}
           >
@@ -126,7 +220,7 @@ export function Navbar() {
       <div
         id="mobile-nav"
         hidden={!open}
-        className="border-t border-white/10 md:hidden"
+        className="border-t border-white/10 lg:hidden"
       >
         <nav
           aria-label="Mobile"
@@ -145,16 +239,46 @@ export function Navbar() {
               {link.label}
             </Link>
           ))}
-          <Link
-            href="/sign-in"
-            onClick={() => setOpen(false)}
-            className={cn(
-              "mt-2 rounded-lg bg-[#F2B441] px-3 py-2.5 text-center text-sm font-semibold text-[#08110F] transition-colors hover:bg-[#F7C567]",
-              focusRing
-            )}
-          >
-            Sign in
-          </Link>
+
+          {!isPending && user ? (
+            <>
+              <div className="mt-2 flex items-center gap-2.5 border-t border-white/10 px-3 pt-4 pb-2">
+                <UserAvatar src={user.image} />
+                <span className="flex min-w-0 flex-col leading-none">
+                  <span className="truncate text-sm font-medium text-[#F4F1E8]">
+                    {user.name}
+                  </span>
+                  <span className="mt-1 font-mono text-[9px] tracking-[0.18em] text-[#8FA39B] uppercase">
+                    {role}
+                  </span>
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={handleSignOut}
+                disabled={signingOut}
+                className={cn(
+                  "mt-1 rounded-lg border border-white/15 px-3 py-2.5 text-sm text-[#D7E0DC] transition-colors hover:bg-white/5 hover:text-[#F4F1E8] disabled:opacity-60",
+                  focusRing
+                )}
+              >
+                {signingOut ? "Signing out…" : "Sign out"}
+              </button>
+            </>
+          ) : null}
+
+          {!isPending && !user ? (
+            <Link
+              href="/sign-in"
+              onClick={() => setOpen(false)}
+              className={cn(
+                "mt-2 rounded-lg bg-[#F2B441] px-3 py-2.5 text-center text-sm font-semibold text-[#08110F] transition-colors hover:bg-[#F7C567]",
+                focusRing
+              )}
+            >
+              Sign in
+            </Link>
+          ) : null}
         </nav>
       </div>
     </header>
