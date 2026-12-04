@@ -42,7 +42,7 @@ export default function SignUpPage() {
         >
           <div className="absolute inset-0 bg-[radial-gradient(120%_100%_at_12%_0%,#133129_0%,#08110F_62%)]" />
           <div
-            className="absolute inset-x-0 bottom-0 h-56 opacity-60 [mask-image:linear-gradient(to_top,black,transparent)]"
+            className="absolute inset-x-0 bottom-0 h-56 opacity-60 mask-[linear-gradient(to_top,black,transparent)]"
             style={{
               backgroundImage:
                 "repeating-linear-gradient(90deg, rgba(244,241,232,0.09) 0 1px, transparent 1px 34px)",
