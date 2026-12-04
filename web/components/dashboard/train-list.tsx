@@ -2,10 +2,14 @@
 
 import * as React from "react"
 import Link from "next/link"
-import { ArrowRight, Eye, Pencil, Plus, TrainFront, Trash2 } from "lucide-react"
+import { Eye, Pencil, Plus, TrainFront, Trash2 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
+import {
+  formatFare,
+  journeyDuration,
+} from "@/lib/train-format"
 
 const focusRing =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F2B441] focus-visible:ring-offset-2 focus-visible:ring-offset-[#08110F]"
@@ -20,6 +24,7 @@ type TrainSummary = {
   arrivalTime: string
   fare: { amountMinor: number; currency: "BDT" }
   capacity: 100
+  confirmedCount?: number
 }
 
 function isTrainSummary(value: unknown): value is TrainSummary {
@@ -42,14 +47,6 @@ function isTrainSummary(value: unknown): value is TrainSummary {
     typeof (fare as Record<string, unknown>).amountMinor === "number" &&
     (fare as Record<string, unknown>).currency === "BDT"
   )
-}
-
-function formatFare(amountMinor: number) {
-  return new Intl.NumberFormat("en", {
-    style: "currency",
-    currency: "BDT",
-    currencyDisplay: "code",
-  }).format(amountMinor / 100)
 }
 
 function NewTrainLink({ secondary = false }: { secondary?: boolean }) {
@@ -181,14 +178,26 @@ export function TrainList() {
             </Button>
           </div>
         ) : trains === null ? (
-          <div aria-label="Loading trains" className="divide-y divide-white/5">
-            {[0, 1, 2].map((row) => (
-              <div key={row} aria-hidden="true" className="flex gap-5 px-5 py-5 sm:px-6">
-                <span className="h-10 w-10 animate-pulse rounded-xl bg-white/10" />
-                <span className="flex flex-1 flex-col justify-center gap-2">
-                  <span className="h-3 w-36 animate-pulse rounded-full bg-white/10" />
-                  <span className="h-2.5 w-56 max-w-full animate-pulse rounded-full bg-white/5" />
-                </span>
+          <div
+            aria-label="Loading trains"
+            className="grid gap-3 p-4 sm:grid-cols-2 sm:p-5"
+          >
+            {[0, 1, 2, 3].map((card) => (
+              <div
+                key={card}
+                aria-hidden="true"
+                className="rounded-xl border border-white/10 bg-white/[0.02] p-4"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <span className="h-3 w-32 animate-pulse rounded-full bg-white/10" />
+                  <span className="h-5 w-14 animate-pulse rounded-full bg-white/10" />
+                </div>
+                <span className="mt-4 block h-2.5 w-44 max-w-full animate-pulse rounded-full bg-white/5" />
+                <div className="mt-4 grid grid-cols-3 gap-2 border-t border-white/10 pt-3">
+                  <span className="h-6 animate-pulse rounded bg-white/5" />
+                  <span className="h-6 animate-pulse rounded bg-white/5" />
+                  <span className="h-6 animate-pulse rounded bg-white/5" />
+                </div>
               </div>
             ))}
           </div>
@@ -208,112 +217,132 @@ export function TrainList() {
             </div>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[860px] text-left">
-              <thead className="bg-white/[0.02]">
-                <tr className="font-mono text-[9px] tracking-[0.16em] text-[#7E938B] uppercase">
-                  <th scope="col" className="px-5 py-3 font-medium sm:px-6">
-                    Train
-                  </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
-                    Route
-                  </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
-                    Schedule
-                  </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
-                    Fare
-                  </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
-                    Capacity
-                  </th>
-                  <th scope="col" className="px-5 py-3 text-right font-medium sm:px-6">
-                    Actions
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/5">
-                {trains.map((train) => (
-                  <tr key={train._id} className="align-middle">
-                    <th scope="row" className="px-5 py-4 font-normal sm:px-6">
-                      <p className="text-sm font-medium text-[#F4F1E8]">
-                        {train.name}
-                      </p>
-                      <p className="mt-1 font-mono text-[10px] tracking-[0.08em] text-[#8FA39B]">
-                        {train.number}
-                      </p>
-                    </th>
-                    <td className="px-4 py-4 text-sm text-[#C7D4CF]">
-                      <span className="inline-flex items-center gap-2 whitespace-nowrap">
-                        {train.origin}
-                        <ArrowRight
-                          aria-hidden="true"
-                          className="size-3.5 text-[#F2B441]"
-                        />
-                        {train.destination}
-                      </span>
-                    </td>
-                    <td className="px-4 py-4">
-                      <p className="text-sm tabular-nums text-[#F4F1E8]">
-                        {train.departureTime}
-                        <span className="px-1.5 text-[#7E938B]">to</span>
-                        {train.arrivalTime}
-                      </p>
-                      <p className="mt-1 text-[10px] text-[#7E938B]">
-                        Bangladesh time
-                      </p>
-                    </td>
-                    <td className="px-4 py-4 font-mono text-xs tabular-nums text-[#F7D28B]">
-                      {formatFare(train.fare.amountMinor)}
-                    </td>
-                    <td className="px-4 py-4 text-sm text-[#C7D4CF]">
-                      {train.capacity} seats
-                    </td>
-                    <td className="px-5 py-4 sm:px-6">
-                      <div className="flex justify-end gap-1">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-sm"
-                          disabled
-                          aria-label={`View details for ${train.name} (not available yet)`}
-                          title="Details are not available yet"
-                          className="text-[#8FA39B]"
-                        >
-                          <Eye aria-hidden="true" />
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-sm"
-                          disabled
-                          aria-label={`Edit ${train.name} (not available yet)`}
-                          title="Editing is not available yet"
-                          className="text-[#8FA39B]"
-                        >
-                          <Pencil aria-hidden="true" />
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-sm"
-                          disabled
-                          aria-label={`Delete ${train.name} (not available yet)`}
-                          title="Deleting is not available yet"
-                          className="text-[#8FA39B]"
-                        >
-                          <Trash2 aria-hidden="true" />
-                        </Button>
+          <>
+            <ul className="grid gap-3 p-4 sm:grid-cols-2 sm:p-5">
+              {trains.map((train) => {
+                const duration = journeyDuration(
+                  train.departureTime,
+                  train.arrivalTime
+                )
+
+                return (
+                  <li key={train._id}>
+                    <article className="flex h-full flex-col rounded-xl border border-white/10 bg-white/[0.02] p-4 transition-colors hover:border-white/20">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <h3 className="truncate text-sm font-medium text-[#F4F1E8]">
+                            {train.name}
+                          </h3>
+                          <span className="mt-1.5 inline-block rounded-md border border-white/15 bg-[#08110F]/60 px-2 py-0.5 font-mono text-[10px] tracking-[0.08em] text-[#C7D4CF]">
+                            {train.number}
+                          </span>
+                        </div>
+                        <div className="shrink-0 text-right">
+                          <p className="font-mono text-lg leading-none tabular-nums text-[#F4F1E8]">
+                            {train.departureTime}
+                          </p>
+                          <p className="mt-1 font-mono text-[9px] tracking-[0.16em] text-[#7E938B] uppercase">
+                            Departs
+                          </p>
+                        </div>
                       </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+
+                      <div className="mt-4 flex min-w-0 items-center gap-3">
+                        <span className="max-w-[42%] truncate text-sm text-[#C7D4CF]">
+                          {train.origin}
+                        </span>
+                        <span
+                          aria-hidden="true"
+                          className="relative h-px min-w-8 flex-1 bg-white/15"
+                        >
+                          <span className="absolute top-1/2 right-0 size-1.5 -translate-y-1/2 rotate-45 border-t border-r border-[#F2B441]" />
+                        </span>
+                        <span className="max-w-[42%] truncate text-sm font-medium text-[#F4F1E8]">
+                          {train.destination}
+                        </span>
+                      </div>
+
+                      <dl className="mt-4 grid grid-cols-3 gap-2 border-t border-white/10 pt-3">
+                        <div>
+                          <dt className="font-mono text-[9px] tracking-[0.16em] text-[#7E938B] uppercase">
+                            Arrives
+                          </dt>
+                          <dd className="mt-1 text-xs tabular-nums text-[#C7D4CF]">
+                            {train.arrivalTime}
+                            {duration.overnight ? (
+                              <span className="ml-1 text-[10px] text-[#7E938B]">
+                                next day
+                              </span>
+                            ) : null}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="font-mono text-[9px] tracking-[0.16em] text-[#7E938B] uppercase">
+                            Journey
+                          </dt>
+                          <dd className="mt-1 text-xs tabular-nums text-[#C7D4CF]">
+                            {duration.label ?? "—"}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="font-mono text-[9px] tracking-[0.16em] text-[#7E938B] uppercase">
+                            Fare
+                          </dt>
+                          <dd className="mt-1 font-mono text-xs tabular-nums text-[#F7D28B]">
+                            {formatFare(train.fare.amountMinor)}
+                          </dd>
+                        </div>
+                      </dl>
+
+                      <div className="mt-4 flex items-center justify-between gap-3 border-t border-white/10 pt-3">
+                        <p className="text-xs text-[#8FA39B]">
+                          {train.capacity} seats
+                        </p>
+                        <div className="flex gap-1">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            disabled
+                            aria-label={`View details for ${train.name} (not available yet)`}
+                            title="Details are not available yet"
+                            className="text-[#8FA39B]"
+                          >
+                            <Eye aria-hidden="true" />
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            disabled
+                            aria-label={`Edit ${train.name} (not available yet)`}
+                            title="Editing is not available yet"
+                            className="text-[#8FA39B]"
+                          >
+                            <Pencil aria-hidden="true" />
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            disabled
+                            aria-label={`Delete ${train.name} (not available yet)`}
+                            title="Deleting is not available yet"
+                            className="text-[#8FA39B]"
+                          >
+                            <Trash2 aria-hidden="true" />
+                          </Button>
+                        </div>
+                      </div>
+                    </article>
+                  </li>
+                )
+              })}
+            </ul>
             <p className="border-t border-white/10 px-5 py-3 text-xs text-[#7E938B] sm:px-6">
               Details, editing, and deletion are not available yet.
             </p>
-          </div>
+          </>
         )}
       </div>
     </section>
