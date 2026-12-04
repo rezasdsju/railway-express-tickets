@@ -18,6 +18,9 @@ export type Train = {
     fare: Money;
     capacity: 100;
     confirmedCount: number;
+    // Better Auth user id of the staff member who created the train. Guards
+    // future edit/delete/read-own rules; legacy rows may not have it.
+    createdBy?: string;
     createdAt: Date;
     updatedAt: Date;
 };
