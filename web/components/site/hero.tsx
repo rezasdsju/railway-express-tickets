@@ -1,53 +1,4 @@
-import Form from "next/form"
-import { ArrowRight, CalendarDays, MapPin } from "lucide-react"
-
-import { Button } from "@/components/ui/button"
-import { cn } from "@/lib/utils"
-
-const fieldClass =
-  "group flex min-w-0 flex-col gap-1 rounded-2xl px-4 py-3 transition-colors hover:bg-[#08110F]/[0.04] focus-within:bg-[#08110F]/[0.05] focus-within:ring-2 focus-within:ring-[#08110F]/15"
-
-const labelClass =
-  "flex items-center gap-1.5 font-mono text-[10px] font-medium tracking-[0.2em] text-[#08110F]/55 uppercase"
-
-const inputClass =
-  "w-full bg-transparent text-[17px] font-medium tracking-[-0.01em] text-[#08110F] placeholder:text-[#08110F]/35 focus:outline-none"
-
-function Field({
-  id,
-  name,
-  label,
-  icon,
-  placeholder,
-  type = "text",
-}: {
-  id: string
-  name: string
-  label: string
-  icon: React.ReactNode
-  placeholder?: string
-  type?: "text" | "date"
-}) {
-  return (
-    <label htmlFor={id} className={fieldClass}>
-      <span className={labelClass}>
-        <span aria-hidden="true" className="text-[#08110F]/40">
-          {icon}
-        </span>
-        {label}
-      </span>
-      <input
-        id={id}
-        name={name}
-        type={type}
-        required
-        autoComplete="off"
-        placeholder={placeholder}
-        className={cn(inputClass, type === "date" && "[color-scheme:light]")}
-      />
-    </label>
-  )
-}
+import { TrainSearchForm } from "@/components/site/train-search-form"
 
 export function Hero() {
   return (
@@ -87,52 +38,7 @@ export function Hero() {
           trains and fares. No account needed to look.
         </p>
 
-        <Form
-          action="/search"
-          aria-label="Find a train"
-          className="relative mt-10 grid gap-0 overflow-hidden rounded-[1.75rem] bg-[#F4F1E8] text-[#08110F] shadow-[0_30px_80px_-20px_rgba(0,0,0,0.7)] lg:mt-12 lg:grid-cols-[minmax(0,1fr)_auto]"
-        >
-          <div className="grid gap-1 p-2.5 sm:grid-cols-3">
-            <Field
-              id="from"
-              name="from"
-              label="From"
-              icon={<MapPin className="size-3" />}
-              placeholder="e.g. Dhaka"
-            />
-            <Field
-              id="to"
-              name="to"
-              label="To"
-              icon={<MapPin className="size-3" />}
-              placeholder="e.g. Chattogram"
-            />
-            <Field
-              id="date"
-              name="date"
-              type="date"
-              label="Travel date"
-              icon={<CalendarDays className="size-3" />}
-            />
-          </div>
-
-          <div className="relative flex flex-col justify-center gap-2 border-t border-dashed border-[#08110F]/30 px-4 py-4 lg:border-t-0 lg:border-l lg:px-6">
-            <Button
-              type="submit"
-              size="lg"
-              className="h-12 w-full gap-2 rounded-xl bg-[#08110F] px-6 text-[15px] font-semibold text-[#F4F1E8] hover:bg-[#17352C] focus-visible:ring-[#08110F] focus-visible:ring-offset-[#F4F1E8] lg:w-auto"
-            >
-              Find trains
-              <ArrowRight
-                aria-hidden="true"
-                className="size-4 transition-transform group-hover/button:translate-x-0.5"
-              />
-            </Button>
-            <p className="text-center font-mono text-[10px] tracking-[0.14em] text-[#08110F]/45 uppercase lg:text-right">
-              Seats are confirmed at payment
-            </p>
-          </div>
-        </Form>
+        <TrainSearchForm className="mt-10 lg:mt-12" />
 
         <ul className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-[10px] tracking-[0.16em] text-[#7E938B] uppercase">
           <li>Bangladesh time</li>
