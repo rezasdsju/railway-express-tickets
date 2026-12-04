@@ -1,36 +1,20 @@
-import { randomUUID } from "node:crypto"
-
-import { fromNodeHeaders } from "better-auth/node"
 import type { Request, Response } from "express"
 
-import { auth } from "../../config/auth.ts"
+import { getSessionUser, sendError } from "../../api/session.ts"
 import { isUserRole, USER_ROLES } from "./identity.model.ts"
 import identityService from "./identity.service.ts"
-
-function sendError(
-  res: Response,
-  status: number,
-  code: string,
-  message: string
-) {
-  return res.status(status).send({
-    error: { code, message, requestId: randomUUID() },
-  })
-}
 
 // BINV-016: only Admin manages users and roles. The role is read from the
 // server-side session, never from the request.
 async function requireAdmin(req: Request, res: Response) {
-  const session = await auth.api.getSession({
-    headers: fromNodeHeaders(req.headers),
-  })
+  const user = await getSessionUser(req)
 
-  if (!session) {
+  if (!user) {
     sendError(res, 401, "UNAUTHENTICATED", "Sign in to continue.")
     return false
   }
 
-  if ((session.user as { role?: string }).role !== "ADMIN") {
+  if ((user as { role?: string }).role !== "ADMIN") {
     sendError(res, 403, "FORBIDDEN", "Only Admins can manage users and roles.")
     return false
   }
