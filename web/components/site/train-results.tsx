@@ -1,6 +1,12 @@
 import Link from "next/link"
 import { ArrowRight, TrainFront } from "lucide-react"
 
+import {
+  formatFare,
+  journeyDuration,
+  seatsRemaining,
+} from "@/lib/train-format"
+
 export type SearchTrain = {
   _id: string
   name: string
@@ -36,14 +42,6 @@ export function isSearchTrain(value: unknown): value is SearchTrain {
   )
 }
 
-export function formatFare(amountMinor: number) {
-  return new Intl.NumberFormat("en", {
-    style: "currency",
-    currency: "BDT",
-    currencyDisplay: "code",
-  }).format(amountMinor / 100)
-}
-
 export function TrainResults({
   trains,
   error,
@@ -77,111 +75,141 @@ export function TrainResults({
         ) : null}
       </div>
 
-      <div className="mt-6 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03]">
-        {error ? (
-          <div className="px-5 py-12 text-center sm:px-8">
-            <p role="alert" className="text-sm text-[#F3B4AA]">
-              {error}
-            </p>
-            <p className="mt-2 text-xs text-[#7E938B]">
-              Refresh the page to try loading the schedule again.
-            </p>
-          </div>
-        ) : !trains || trains.length === 0 ? (
-          <div className="flex flex-col items-center px-5 py-14 text-center">
-            <span className="grid size-12 place-items-center rounded-xl border border-[#F2B441]/20 bg-[#F2B441]/[0.07] text-[#F2B441]">
-              <TrainFront aria-hidden="true" className="size-5" />
-            </span>
-            <h3 className="mt-5 text-base font-medium text-[#F4F1E8]">
-              No trains available
-            </h3>
-            <p className="mt-2 max-w-sm text-sm leading-relaxed text-[#8FA39B]">
-              There are no scheduled trains to show right now.
-            </p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[900px] text-left">
-              <thead className="bg-white/[0.02]">
-                <tr className="font-mono text-[9px] tracking-[0.16em] text-[#7E938B] uppercase">
-                  <th scope="col" className="px-5 py-3 font-medium sm:px-6">
-                    Train
-                  </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
-                    Route
-                  </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
-                    Schedule
-                  </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
-                    Fare
-                  </th>
-                  <th scope="col" className="px-5 py-3 font-medium sm:px-6">
-                    Seats
-                  </th>
-                  <th scope="col" className="px-5 py-3 text-right font-medium sm:px-6">
-                    Select
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/5">
-                {trains.map((train) => (
-                  <tr key={train._id} className="align-middle">
-                    <th scope="row" className="px-5 py-4 font-normal sm:px-6">
-                      <p className="text-sm font-medium text-[#F4F1E8]">
-                        {train.name}
-                      </p>
-                      <p className="mt-1 font-mono text-[10px] tracking-[0.08em] text-[#8FA39B]">
-                        {train.number}
-                      </p>
-                    </th>
-                    <td className="px-4 py-4 text-sm text-[#C7D4CF]">
-                      <span className="inline-flex items-center gap-2 whitespace-nowrap">
-                        {train.origin}
-                        <ArrowRight
-                          aria-hidden="true"
-                          className="size-3.5 text-[#F2B441]"
-                        />
-                        {train.destination}
-                      </span>
-                    </td>
-                    <td className="px-4 py-4">
-                      <p className="text-sm tabular-nums text-[#F4F1E8]">
-                        {train.departureTime}
-                        <span className="px-1.5 text-[#7E938B]">to</span>
-                        {train.arrivalTime}
-                      </p>
-                      <p className="mt-1 text-[10px] text-[#7E938B]">
-                        Bangladesh time
-                      </p>
-                    </td>
-                    <td className="px-4 py-4 font-mono text-xs tabular-nums text-[#F7D28B]">
-                      {formatFare(train.fare.amountMinor)}
-                    </td>
-                    <td className="px-5 py-4 text-sm text-[#C7D4CF] sm:px-6">
-                      {train.capacity}
-                    </td>
-                    <td className="px-5 py-4 text-right sm:px-6">
-                      <Link
-                        href={`/search/${train._id}${returnQuery}`}
-                        aria-label={`Select ${train.name} ${train.number}`}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#F2B441]/30 bg-[#F2B441]/10 px-3 py-1.5 text-xs font-semibold text-[#F7D28B] transition-colors hover:border-[#F2B441]/50 hover:bg-[#F2B441]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F2B441] focus-visible:ring-offset-2 focus-visible:ring-offset-[#08110F]"
-                      >
-                        Select
-                        <ArrowRight aria-hidden="true" className="size-3.5" />
-                      </Link>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <p className="border-t border-white/10 px-5 py-3 text-xs text-[#7E938B] sm:px-6">
-              Showing trains for the selected route. Trains run daily, so the
-              travel date does not narrow the schedule yet.
-            </p>
-          </div>
-        )}
-      </div>
+      {error ? (
+        <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.03] px-5 py-12 text-center sm:px-8">
+          <p role="alert" className="text-sm text-[#F3B4AA]">
+            {error}
+          </p>
+          <p className="mt-2 text-xs text-[#7E938B]">
+            Refresh the page to try loading the schedule again.
+          </p>
+        </div>
+      ) : !trains || trains.length === 0 ? (
+        <div className="mt-6 flex flex-col items-center rounded-2xl border border-white/10 bg-white/[0.03] px-5 py-14 text-center">
+          <span className="grid size-12 place-items-center rounded-xl border border-[#F2B441]/20 bg-[#F2B441]/[0.07] text-[#F2B441]">
+            <TrainFront aria-hidden="true" className="size-5" />
+          </span>
+          <h3 className="mt-5 text-base font-medium text-[#F4F1E8]">
+            No trains available
+          </h3>
+          <p className="mt-2 max-w-sm text-sm leading-relaxed text-[#8FA39B]">
+            There are no scheduled trains to show right now.
+          </p>
+        </div>
+      ) : (
+        <>
+          <ul className="mt-6 grid gap-3">
+            {trains.map((train) => {
+              const duration = journeyDuration(
+                train.departureTime,
+                train.arrivalTime
+              )
+              const seats = seatsRemaining(train)
+
+              return (
+                <li key={train._id}>
+                  <article
+                    aria-labelledby={`train-${train._id}`}
+                    className="group overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] transition-colors hover:border-[#F2B441]/35 hover:bg-white/[0.05] focus-within:border-[#F2B441]/35"
+                  >
+                    <div className="grid sm:grid-cols-[7.5rem_minmax(0,1fr)]">
+                      <div className="flex items-center justify-between gap-3 border-b border-dashed border-white/15 px-4 py-3 sm:flex-col sm:items-start sm:justify-center sm:border-r sm:border-b-0 sm:px-5 sm:py-5">
+                        <span className="font-mono text-[9px] tracking-[0.2em] text-[#7E938B] uppercase">
+                          Departs
+                        </span>
+                        <p className="font-mono text-[1.65rem] leading-none font-medium tracking-[-0.02em] tabular-nums text-[#F4F1E8] sm:text-[1.8rem]">
+                          {train.departureTime}
+                        </p>
+                      </div>
+
+                      <div className="flex flex-col gap-4 px-4 py-4 sm:px-6 sm:py-5">
+                        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+                          <h3
+                            id={`train-${train._id}`}
+                            className="min-w-0 text-base font-medium text-[#F4F1E8]"
+                          >
+                            {train.name}
+                          </h3>
+                          <span className="shrink-0 rounded-md border border-white/15 bg-[#08110F]/60 px-2 py-0.5 font-mono text-[10px] tracking-[0.08em] text-[#C7D4CF]">
+                            {train.number}
+                          </span>
+                        </div>
+
+                        <div className="flex min-w-0 items-center gap-3">
+                          <span className="max-w-[42%] truncate text-sm text-[#C7D4CF]">
+                            {train.origin}
+                          </span>
+                          <span
+                            aria-hidden="true"
+                            className="relative h-px min-w-8 flex-1 bg-white/15"
+                          >
+                            <span className="absolute top-1/2 right-0 size-1.5 -translate-y-1/2 rotate-45 border-t border-r border-[#F2B441]" />
+                          </span>
+                          <span className="max-w-[42%] truncate text-sm font-medium text-[#F4F1E8]">
+                            {train.destination}
+                          </span>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[10px] tracking-[0.06em] text-[#8FA39B] uppercase">
+                          <span>
+                            Arrives {train.arrivalTime}
+                            {duration.overnight ? " next day" : ""}
+                          </span>
+                          {duration.label ? (
+                            <>
+                              <span
+                                aria-hidden="true"
+                                className="text-[#7E938B]/40"
+                              >
+                                /
+                              </span>
+                              <span>{duration.label}</span>
+                            </>
+                          ) : null}
+                          <span
+                            aria-hidden="true"
+                            className="text-[#7E938B]/40"
+                          >
+                            /
+                          </span>
+                          <span>{seats} seats left</span>
+                        </div>
+
+                        <div className="flex flex-wrap items-end justify-between gap-4 border-t border-white/10 pt-3.5">
+                          <div>
+                            <p className="font-mono text-[9px] tracking-[0.18em] text-[#7E938B] uppercase">
+                              Fare
+                            </p>
+                            <p className="mt-1 font-mono text-base tabular-nums text-[#F7D28B]">
+                              {formatFare(train.fare.amountMinor)}
+                            </p>
+                          </div>
+                          <Link
+                            href={`/book/${train._id}${returnQuery}`}
+                            aria-label={`Book this train: ${train.name} ${train.number}`}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-[#F2B441]/30 bg-[#F2B441]/10 px-3.5 py-2 text-xs font-semibold text-[#F7D28B] transition-colors group-hover:border-[#F2B441]/50 hover:bg-[#F2B441]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F2B441] focus-visible:ring-offset-2 focus-visible:ring-offset-[#08110F]"
+                          >
+                            Book this train
+                            <ArrowRight
+                              aria-hidden="true"
+                              className="size-3.5"
+                            />
+                          </Link>
+                        </div>
+                      </div>
+                    </div>
+                  </article>
+                </li>
+              )
+            })}
+          </ul>
+          <p className="mt-4 px-1 text-xs text-[#7E938B]">
+            Showing trains for the selected route. Trains run daily, so the
+            travel date does not narrow the schedule yet. Times are Bangladesh
+            time, and remaining seats are advisory until payment succeeds.
+          </p>
+        </>
+      )}
     </section>
   )
 }
