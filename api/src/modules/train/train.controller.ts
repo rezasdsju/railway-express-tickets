@@ -4,6 +4,7 @@ import { getSessionUser, sendError } from "../../api/session.ts"
 import trainService from "./train.service.ts"
 
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
 const TEXT_LIMIT = 120
 const TRAIN_FIELDS = [
   "name",
@@ -122,8 +123,43 @@ function parseTrainInput(body: unknown): ParseResult {
   }
 }
 
-const getAllTrains = async (_req: Request, res: Response) => {
-  const trains = await trainService.loadAllTrains()
+// Optional search filters. Missing values mean "no filter" so the staff list
+// keeps returning every train.
+function readQuery(value: unknown): string | undefined | null {
+  if (value === undefined) return undefined
+  if (typeof value !== "string") return null
+  const trimmed = value.trim()
+  if (!trimmed) return undefined
+  if (trimmed.length > TEXT_LIMIT) return null
+  return trimmed
+}
+
+const getAllTrains = async (req: Request, res: Response) => {
+  const origin = readQuery(req.query.origin)
+  const destination = readQuery(req.query.destination)
+  const departureDate = readQuery(req.query.departureDate)
+
+  if (origin === null || destination === null || departureDate === null) {
+    return sendError(
+      res,
+      400,
+      "VALIDATION_ERROR",
+      "Search filters must be single text values."
+    )
+  }
+
+  // Accepted as search input, but trains are schedule templates with no date
+  // field yet (DAMB-001), so the date does not narrow the result set.
+  if (departureDate && !DATE_PATTERN.test(departureDate)) {
+    return sendError(
+      res,
+      400,
+      "VALIDATION_ERROR",
+      "departureDate must be YYYY-MM-DD."
+    )
+  }
+
+  const trains = await trainService.loadTrains({ origin, destination })
   res.send({ data: trains })
 }
 

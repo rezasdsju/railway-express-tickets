@@ -12,8 +12,29 @@ export type NewTrain = {
     createdBy: string;
 };
 
-const loadAllTrains = async (): Promise<Train[]> => {
-    const cursor = await trainCollection.find({})
+export type TrainFilters = {
+    origin?: string;
+    destination?: string;
+};
+
+function escapeRegExp(value: string) {
+    return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+}
+
+const loadTrains = async (filters: TrainFilters = {}): Promise<Train[]> => {
+    const query: Record<string, RegExp> = {}
+
+    // Station names are matched as case-insensitive substrings so partial
+    // input like "Dha" still finds "Dhaka". Date matching stays deferred
+    // under DAMB-001.
+    if (filters.origin) {
+        query.origin = new RegExp(escapeRegExp(filters.origin), "i")
+    }
+    if (filters.destination) {
+        query.destination = new RegExp(escapeRegExp(filters.destination), "i")
+    }
+
+    const cursor = await trainCollection.find(query)
     return cursor.toArray()
 }
 
@@ -34,7 +55,7 @@ const createTrain = async (input: NewTrain): Promise<Train> => {
 }
 
 export default {
-    loadAllTrains,
+    loadTrains,
     createTrain,
 }
 // type TrainInput = Omit<Train, "_id">;
