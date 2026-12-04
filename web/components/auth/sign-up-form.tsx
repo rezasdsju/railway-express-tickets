@@ -12,6 +12,7 @@ import {
   Field,
 } from "@/components/auth/field"
 import { authClient } from "@/lib/auth-client"
+import { authToggleHref } from "@/lib/auth-redirect"
 import { cn } from "@/lib/utils"
 
 const errorMessages: Record<string, string> = {
@@ -23,7 +24,7 @@ const errorMessages: Record<string, string> = {
   PASSWORD_TOO_LONG: "That password is too long.",
 }
 
-export function SignUpForm() {
+export function SignUpForm({ returnTo }: { returnTo?: string }) {
   const router = useRouter()
   const [pending, setPending] = React.useState(false)
   const [showPassword, setShowPassword] = React.useState(false)
@@ -57,7 +58,7 @@ export function SignUpForm() {
         return
       }
 
-      router.push("/")
+      router.push(returnTo ?? "/")
       router.refresh()
     } catch {
       setError(
@@ -193,7 +194,7 @@ export function SignUpForm() {
       <div className="mt-6 border-t border-dashed border-[#08110F]/20 pt-5 text-sm text-[#08110F]/60">
         Already have an account?{" "}
         <Link
-          href="/sign-in"
+          href={authToggleHref("/sign-in", returnTo)}
           className={cn(
             "font-semibold text-[#08110F] underline decoration-[#F2B441] decoration-2 underline-offset-4 hover:decoration-[#08110F]",
             authFocusRing

@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 
 import { SignUpForm } from "@/components/auth/sign-up-form"
 import { Navbar } from "@/components/site/navbar"
+import { safeBookingReturnTo } from "@/lib/auth-redirect"
 
 export const metadata: Metadata = {
   title: "Create your account — Railway Express",
@@ -24,7 +25,14 @@ const benefits = [
   },
 ]
 
-export default function SignUpPage() {
+export default async function SignUpPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string | string[] }>
+}) {
+  const { next } = await searchParams
+  const returnTo = safeBookingReturnTo(next)
+
   return (
     <div className="min-h-svh bg-[#08110F]">
       <a
@@ -103,7 +111,7 @@ export default function SignUpPage() {
           </section>
 
           <section id="sign-up" aria-label="Sign up" tabIndex={-1} className="scroll-mt-24 focus:outline-none">
-            <SignUpForm />
+            <SignUpForm returnTo={returnTo} />
           </section>
         </div>
       </main>

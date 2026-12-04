@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 
 import { SignInForm } from "@/components/auth/sign-in-form"
 import { Navbar } from "@/components/site/navbar"
+import { safeBookingReturnTo } from "@/lib/auth-redirect"
 
 export const metadata: Metadata = {
   title: "Sign in — Railway Express",
@@ -23,7 +24,14 @@ const roles = [
   },
 ]
 
-export default function SignInPage() {
+export default async function SignInPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string | string[] }>
+}) {
+  const { next } = await searchParams
+  const returnTo = safeBookingReturnTo(next)
+
   return (
     <div className="min-h-svh bg-[#08110F]">
       <a
@@ -107,7 +115,7 @@ export default function SignInPage() {
             tabIndex={-1}
             className="scroll-mt-24 focus:outline-none"
           >
-            <SignInForm />
+            <SignInForm returnTo={returnTo} />
           </section>
         </div>
       </main>
