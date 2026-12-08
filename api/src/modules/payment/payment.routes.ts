@@ -2,10 +2,12 @@ import { Router } from "express";
 import SSLCommerzPayment from "sslcommerz-lts";
 import paymentController from "./payment.controller.ts";
 import 'dotenv/config'
+
 export const paymentRouter = Router()
 paymentRouter.get('/', paymentController.getAllPayments)
 
 paymentRouter.get('/init', (req, res) => {
+    // console.log(req )
     const data = {
         total_amount: 100,
         currency: 'BDT',
@@ -13,7 +15,7 @@ paymentRouter.get('/init', (req, res) => {
         success_url: 'http://localhost:3030/success',
         fail_url: 'http://localhost:3030/fail',
         cancel_url: 'http://localhost:3030/cancel',
-        ipn_url: 'http://localhost:3030/ipn',
+        ipn_url: 'http://localhost:5000/ipn',
         shipping_method: 'Courier',
         product_name: 'Computer.',
         product_category: 'Electronic',
@@ -36,10 +38,28 @@ paymentRouter.get('/init', (req, res) => {
         ship_postcode: 1000,
         ship_country: 'Bangladesh',
     };
+    const isLive = process.env.SSLCOMMERZ_STORE_IS_LIVE === 'true'
     const sslcz = new SSLCommerzPayment(
+        process.env.SSLCOMMERZ_STORE_ID,
+        process.env.SSLCOMMERZ_STORE_PASS,
+        // process.env.SSLCOMMERZ_STORE_IS_LIVE
+        isLive
+    )
+    console.log(
         process.env.SSLCOMMERZ_STORE_ID,
         process.env.SSLCOMMERZ_STORE_PASS,
         process.env.SSLCOMMERZ_STORE_IS_LIVE
     )
-
+    sslcz.init(data).then(apiResponse => {
+        console.log(apiResponse)
+        // Redirect the user to payment gateway
+        let GatewayPageURL = apiResponse.GatewayPageURL
+        res.send({
+            success: true,
+            url: GatewayPageURL,
+            res: apiResponse
+        },
+        )
+        console.log('Redirecting to: ', GatewayPageURL)
+    });
 })
