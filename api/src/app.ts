@@ -12,6 +12,7 @@ app.all('/api/auth/*splat', toNodeHandler(auth));
 app.use(express.json())
 app.use('/api/v1',router)
 app.get('/', (req: Request, res: Response) => {
+  // console.log(req)
   res.send('Hello Rail Body!');
 });
 
