@@ -12,10 +12,12 @@ paymentRouter.get('/init', (req, res) => {
         total_amount: 100,
         currency: 'BDT',
         tran_id: 'REF123', // use unique tran_id for each api call
-        success_url: 'http://localhost:3030/success',
-        fail_url: 'http://localhost:3030/fail',
-        cancel_url: 'http://localhost:3030/cancel',
-        ipn_url: 'http://localhost:5000/ipn',
+        // SSLCommerz POSTs the browser back to these URLs. They go through the
+        // return handler, which redirects to the result pages.
+        success_url: 'http://localhost:3000/payment/return?outcome=success',
+        fail_url: 'http://localhost:3000/payment/return?outcome=failure',
+        cancel_url: 'http://localhost:3000/payment/return?outcome=cancel',
+        ipn_url: 'http://localhost:5000/api/v1/payments/sslcommerz/ipn',
         shipping_method: 'Courier',
         product_name: 'Computer.',
         product_category: 'Electronic',
