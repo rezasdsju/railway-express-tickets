@@ -10,12 +10,12 @@ const app: Express = express();
 app.all('/api/auth/*splat', toNodeHandler(auth));
 
 app.use(express.json())
+app.use(express.urlencoded({ extended: true }));
 app.use('/api/v1',router)
 app.get('/', (req: Request, res: Response) => {
   // console.log(req)
   res.send('Hello Rail Body!');
 });
-
 // app.listen(port, () => {
 //   console.log(`Example app listening on port ${port}`);
 // });
