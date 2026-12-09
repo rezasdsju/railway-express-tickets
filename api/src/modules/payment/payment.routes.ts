@@ -11,6 +11,13 @@ import 'dotenv/config'
 export const paymentRouter = Router()
 paymentRouter.get('/', paymentController.getAllPayments)
 
+const clientHostUrl = process.env.CLIENT_HOST_URL ?? 'http://localhost:3000'
+const serverHostUrl = process.env.SERVER_HOST_URL ?? 'http://localhost:5000'
+
+paymentRouter.post('/success', (req, res) => {
+    res.redirect(`${clientHostUrl}/payment/success`)
+})
+
 paymentRouter.post('/init', async (req, res) => {
     console.log('payment init body:', req.body)
 
@@ -38,12 +45,12 @@ paymentRouter.post('/init', async (req, res) => {
         total_amount: totalAmount,
         currency: 'BDT',
         tran_id: tranId,
-        // SSLCommerz POSTs the browser back to these URLs. They go through the
-        // return handler, which redirects to the result pages.
-        success_url: 'http://localhost:3000/payment/return?outcome=success',
-        fail_url: 'http://localhost:3000/payment/return?outcome=failure',
-        cancel_url: 'http://localhost:3000/payment/return?outcome=cancel',
-        ipn_url: 'http://localhost:5000/api/v1/payments/sslcommerz/ipn',
+        // SSLCommerz POSTs the browser back to these URLs. Success is handled
+        // by the API; fail/cancel go through the client return handler.
+        success_url: `${serverHostUrl}/api/v1/payments/success`,
+        fail_url: `${clientHostUrl}/payment/return?outcome=failure`,
+        cancel_url: `${clientHostUrl}/payment/return?outcome=cancel`,
+        ipn_url: `${serverHostUrl}/api/v1/payments/sslcommerz/ipn`,
         shipping_method: 'Courier',
         product_name: 'Computer.',
         product_category: 'Electronic',
