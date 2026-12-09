@@ -25,8 +25,13 @@ async function getSession(request: NextRequest): Promise<SessionPayload> {
 }
 
 export async function proxy(request: NextRequest) {
-  const session = await getSession(request)
   const { pathname } = request.nextUrl
+
+  // Provider return POSTs are cross-site, so they carry no session cookie.
+  // The handler only redirects to a result page; those pages stay protected.
+  if (pathname === "/payment/return") return NextResponse.next()
+
+  const session = await getSession(request)
   const isPassengerOnlyPath =
     pathname === "/book" ||
     pathname.startsWith("/book/") ||
