@@ -6,8 +6,10 @@ import 'dotenv/config'
 export const paymentRouter = Router()
 paymentRouter.get('/', paymentController.getAllPayments)
 
-paymentRouter.get('/init', (req, res) => {
-    // console.log(req )
+paymentRouter.post('/init', (req, res) => {
+    // The client currently sends the booking id. Later this body will be used
+    // to load the booking, calculate the amount, and persist the payment.
+    console.log('payment init body:', req.body)
     const data = {
         total_amount: 100,
         currency: 'BDT',
