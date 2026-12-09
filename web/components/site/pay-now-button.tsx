@@ -10,6 +10,7 @@ const focusRing =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F2B441] focus-visible:ring-offset-2 focus-visible:ring-offset-[#08110F]"
 
 type InitResponse = {
+  success?: unknown
   url?: unknown
 }
 
@@ -33,7 +34,12 @@ export function PayNowButton() {
         | null
       const url = body?.url
 
-      if (!response.ok || typeof url !== "string" || !url) {
+      if (
+        !response.ok ||
+        body?.success !== true ||
+        typeof url !== "string" ||
+        !url
+      ) {
         setError("Could not start payment. Try again.")
         return
       }
