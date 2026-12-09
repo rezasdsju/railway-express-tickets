@@ -181,6 +181,7 @@ export default async function BookingPage({
             </section>
 
             <BookingForm
+              trainId={train._id}
               fareAmountMinor={train.fare.amountMinor}
               seatsAvailable={seatsRemaining(train)}
             />
