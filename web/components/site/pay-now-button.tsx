@@ -14,7 +14,7 @@ type InitResponse = {
   url?: unknown
 }
 
-export function PayNowButton() {
+export function PayNowButton({ bookingId }: { bookingId: string }) {
   const [pending, setPending] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
 
@@ -26,8 +26,13 @@ export function PayNowButton() {
 
     try {
       const response = await fetch("/api/v1/payments/init", {
-        headers: { accept: "application/json" },
+        method: "POST",
+        headers: {
+          accept: "application/json",
+          "content-type": "application/json",
+        },
         credentials: "same-origin",
+        body: JSON.stringify({ bookingId }),
       })
       const body = (await response.json().catch(() => null)) as
         | InitResponse

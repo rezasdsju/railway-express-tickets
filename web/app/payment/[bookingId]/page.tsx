@@ -343,7 +343,7 @@ export default async function PaymentPage({
 
             <div className="mt-6 border-t border-white/10 pt-5">
               {isPending ? (
-                <PayNowButton />
+                <PayNowButton bookingId={booking.id} />
               ) : (
                 <p className="text-xs leading-relaxed text-[#7E938B]">
                   This booking is no longer awaiting payment.
