@@ -1,19 +1,43 @@
+import { randomUUID } from "node:crypto"
+
 import { Router } from "express";
+import { ObjectId } from "mongodb";
 import SSLCommerzPayment from "sslcommerz-lts";
+import { bookingsCollection } from "../booking/booking.model.ts";
+import { trainCollection } from "../train/train.model.ts";
 import paymentController from "./payment.controller.ts";
 import 'dotenv/config'
 
 export const paymentRouter = Router()
 paymentRouter.get('/', paymentController.getAllPayments)
 
-paymentRouter.post('/init', (req, res) => {
-    // The client currently sends the booking id. Later this body will be used
-    // to load the booking, calculate the amount, and persist the payment.
+paymentRouter.post('/init', async (req, res) => {
     console.log('payment init body:', req.body)
+
+    const bookingId = req.body?.bookingId
+    if (typeof bookingId !== 'string' || !ObjectId.isValid(bookingId)) {
+        return res.status(400).send({ success: false, message: 'A valid bookingId is required.' })
+    }
+
+    const booking = await bookingsCollection.findOne({ _id: new ObjectId(bookingId) })
+    if (!booking) {
+        return res.status(404).send({ success: false, message: 'Booking not found.' })
+    }
+
+    const train = await trainCollection.findOne({ _id: booking.trainId })
+    if (!train) {
+        return res.status(404).send({ success: false, message: 'Train not found.' })
+    }
+
+    // Fares are stored in minor units (paisa); SSLCommerz expects BDT.
+    const totalAmount = (train.fare.amountMinor * booking.quantity) / 100
+    const tranId = `txn_${randomUUID()}`
+    console.log('payment init:', { bookingId, totalAmount, tranId })
+
     const data = {
-        total_amount: 100,
+        total_amount: totalAmount,
         currency: 'BDT',
-        tran_id: 'REF123', // use unique tran_id for each api call
+        tran_id: tranId,
         // SSLCommerz POSTs the browser back to these URLs. They go through the
         // return handler, which redirects to the result pages.
         success_url: 'http://localhost:3000/payment/return?outcome=success',
