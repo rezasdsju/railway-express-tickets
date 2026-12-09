@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { useRouter } from "next/navigation"
-import { CheckCircle2, Receipt, Users } from "lucide-react"
+import { Receipt, Users } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -20,15 +20,9 @@ const inputClass =
 const labelClass =
   "font-mono text-[10px] font-medium tracking-[0.2em] text-[#8FA39B] uppercase"
 
-type SavedBooking = {
-  id: string
-  status: string
-}
-
 type BookingResponse = {
   data?: {
     id?: unknown
-    status?: unknown
   }
   error?: {
     message?: unknown
@@ -52,7 +46,6 @@ export function BookingForm({
   const [firstNameEdited, setFirstNameEdited] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
   const [pending, setPending] = React.useState(false)
-  const [saved, setSaved] = React.useState<SavedBooking | null>(null)
   const accountName = session?.user.name.trim()
   const currentPassengerNames = passengerNames.map((name, index) =>
     index === 0 && !firstNameEdited ? accountName || name : name
@@ -60,8 +53,7 @@ export function BookingForm({
 
   const totalMinor = fareAmountMinor * quantity
 
-  function resetSaved() {
-    setSaved(null)
+  function clearError() {
     setError(null)
   }
 
@@ -73,7 +65,7 @@ export function BookingForm({
     setPassengerNames((current) =>
       Array.from({ length: next }, (_, index) => current[index] ?? "")
     )
-    resetSaved()
+    clearError()
   }
 
   function handleNameChange(index: number, value: string) {
@@ -81,7 +73,7 @@ export function BookingForm({
     setPassengerNames((current) =>
       current.map((name, position) => (position === index ? value : name))
     )
-    resetSaved()
+    clearError()
   }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -105,6 +97,7 @@ export function BookingForm({
 
     setError(null)
     setPending(true)
+    let navigating = false
 
     try {
       const response = await fetch("/api/v1/bookings", {
@@ -147,19 +140,14 @@ export function BookingForm({
         return
       }
 
-      setSaved({
-        id,
-        status:
-          typeof body?.data?.status === "string"
-            ? body.data.status
-            : "PENDING_PAYMENT",
-      })
+      navigating = true
+      router.push(`/payment/${encodeURIComponent(id)}`)
     } catch {
       setError(
         "Could not reach the booking service. Check your connection and try again."
       )
     } finally {
-      setPending(false)
+      if (!navigating) setPending(false)
     }
   }
 
@@ -179,60 +167,6 @@ export function BookingForm({
         <p className="mt-2 text-xs leading-relaxed text-[#7E938B]">
           Availability is advisory until payment succeeds.
         </p>
-      </section>
-    )
-  }
-
-  if (saved) {
-    return (
-      <section
-        aria-label="Passenger details"
-        className="mt-8 rounded-2xl border border-white/10 bg-white/[0.03]"
-      >
-        <div className="border-b border-white/10 px-5 py-4 sm:px-6">
-          <h2 className="flex items-center gap-2 font-mono text-[10px] tracking-[0.22em] text-[#F2B441] uppercase">
-            <Users aria-hidden="true" className="size-3.5" />
-            Passenger details
-          </h2>
-        </div>
-
-        <div className="p-5 sm:p-6">
-          <div className="flex items-start gap-4">
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-[#7FD1B9]/30 bg-[#7FD1B9]/10 text-[#A7E3D3]">
-              <CheckCircle2 aria-hidden="true" className="size-5" />
-            </span>
-            <div className="min-w-0">
-              <h3 className="text-lg font-medium text-[#F4F1E8]">
-                Booking saved
-              </h3>
-              <p className="mt-1 text-sm leading-relaxed text-[#8FA39B]">
-                No seats are reserved yet. They are confirmed only after payment
-                succeeds.
-              </p>
-            </div>
-          </div>
-
-          <dl className="mt-5 grid gap-3 rounded-xl border border-white/10 bg-white/[0.02] p-4">
-            <div>
-              <dt className={labelClass}>Booking id</dt>
-              <dd className="mt-1 font-mono text-sm break-all text-[#F4F1E8]">
-                {saved.id}
-              </dd>
-            </div>
-            <div>
-              <dt className={labelClass}>Status</dt>
-              <dd className="mt-1 font-mono text-sm text-[#A7E3D3]">
-                {saved.status === "PENDING_PAYMENT"
-                  ? "Pending payment"
-                  : saved.status}
-              </dd>
-            </div>
-          </dl>
-
-          <p className="mt-4 text-xs leading-relaxed text-[#7E938B]">
-            Payment is not available yet. Keep this booking id for reference.
-          </p>
-        </div>
       </section>
     )
   }
@@ -357,7 +291,7 @@ export function BookingForm({
             {pending ? "Saving booking…" : "Save booking"}
           </Button>
           <p className="text-xs leading-relaxed text-[#7E938B]">
-            Seats are not held. Payment is not available yet.
+            Seats are not held. You will review and pay on the next step.
           </p>
         </div>
       </form>

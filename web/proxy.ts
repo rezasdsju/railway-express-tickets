@@ -27,11 +27,15 @@ async function getSession(request: NextRequest): Promise<SessionPayload> {
 export async function proxy(request: NextRequest) {
   const session = await getSession(request)
   const { pathname } = request.nextUrl
-  const isBookingPath = pathname === "/book" || pathname.startsWith("/book/")
+  const isPassengerOnlyPath =
+    pathname === "/book" ||
+    pathname.startsWith("/book/") ||
+    pathname === "/payment" ||
+    pathname.startsWith("/payment/")
 
   if (!session?.user) {
     const signInUrl = new URL("/sign-in", request.url)
-    if (isBookingPath) {
+    if (isPassengerOnlyPath) {
       signInUrl.searchParams.set(
         "next",
         `${pathname}${request.nextUrl.search}`
@@ -40,7 +44,7 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(signInUrl)
   }
 
-  if (isBookingPath) {
+  if (isPassengerOnlyPath) {
     if (session.user.role !== "PASSENGER") {
       const isStaff = session.user.role === "OPERATOR" || session.user.role === "ADMIN"
       return NextResponse.redirect(new URL(isStaff ? "/dashboard" : "/", request.url))
@@ -61,5 +65,10 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/dashboard", "/dashboard/:path*", "/book/:path*"],
+  matcher: [
+    "/dashboard",
+    "/dashboard/:path*",
+    "/book/:path*",
+    "/payment/:path*",
+  ],
 }
