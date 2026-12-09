@@ -56,6 +56,10 @@ const createPendingBooking = async (
   return { ok: true, booking }
 }
 
+const findBookingById = (bookingId: ObjectId) =>
+  bookingsCollection.findOne({ _id: bookingId })
+
 export default {
   createPendingBooking,
+  findBookingById,
 }

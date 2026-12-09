@@ -173,6 +173,43 @@ const createBooking = async (req: Request, res: Response) => {
   res.status(201).send({ data: toBookingSummary(result.booking) })
 }
 
+const BOOKING_ID_PATTERN = /^[a-fA-F0-9]{24}$/
+
+// Own-only for Passengers; Operators and Admins may read any booking
+// (docs/api/API_DESIGN.md §4.3). A passenger asking for someone else's
+// booking receives 404 so the record's existence is not exposed.
+const getBooking = async (req: Request, res: Response) => {
+  const user = await getSessionUser(req)
+
+  if (!user) {
+    return sendError(res, 401, "UNAUTHENTICATED", "Sign in to continue.")
+  }
+
+  const role = (user as { role?: string }).role
+  if (role !== "PASSENGER" && role !== "OPERATOR" && role !== "ADMIN") {
+    return sendError(res, 403, "FORBIDDEN", "You cannot read bookings.")
+  }
+
+  const bookingId = req.params.bookingId
+  if (typeof bookingId !== "string" || !BOOKING_ID_PATTERN.test(bookingId)) {
+    return sendError(
+      res,
+      400,
+      "VALIDATION_ERROR",
+      "bookingId must be a 24-character hex id."
+    )
+  }
+
+  const booking = await bookingService.findBookingById(new ObjectId(bookingId))
+
+  if (!booking || (role === "PASSENGER" && booking.userId !== user.id)) {
+    return sendError(res, 404, "NOT_FOUND", "That booking does not exist.")
+  }
+
+  res.send({ data: toBookingSummary(booking) })
+}
+
 export default {
   createBooking,
+  getBooking,
 }
