@@ -14,21 +14,21 @@ paymentRouter.get('/', paymentController.getAllPayments)
 const clientHostUrl = process.env.CLIENT_HOST_URL ?? 'http://localhost:3000'
 const serverHostUrl = process.env.SERVER_HOST_URL ?? 'http://localhost:5000'
 
-paymentRouter.post('/success', async(req, res) => {
-    const {val_id} = req.body
+paymentRouter.post('/success', async (req, res) => {
+    const { val_id } = req.body
     const validationData = {
         val_id
-    } 
-    const validationResponse=getSSLCz().validate(validationData)
-    if (validationResponse.status==='VALID' || validationResponse.status==='Vlidated'){
-// payments status update
+    }
+    const validationResponse = getSSLCz().validate(validationData)
+    if (validationResponse.status === 'VALID' || validationResponse.status === 'Vlidated') {
+        // payments status update
     }
     res.redirect(`${clientHostUrl}/payment/success`)
 })
 
-const getSSLCz = ()=>{
+const getSSLCz = () => {
     const sslcz = new SSLCommerzPayment(
-          process.env.SSLCOMMERZ_STORE_ID,
+        process.env.SSLCOMMERZ_STORE_ID,
         process.env.SSLCOMMERZ_STORE_PASS,
         process.env.SSLCOMMERZ_STORE_IS_LIVE
     )
@@ -114,4 +114,111 @@ paymentRouter.post('/init', async (req, res) => {
         )
         console.log('Redirecting to: ', GatewayPageURL)
     });
+})
+
+
+paymentRouter.get('/agg', async (req, res) => {
+//     const pipeline = [
+//         {
+//             $match: {
+//                 status: 'CONFIRMED'
+//             },
+//         {
+//             $sort: {
+//                 createdAt: -1
+//             }
+//         },
+//         {
+//             $project: {
+//                 _id: 0,
+//                 status: 1,
+//                 quantity: 1,
+//                 createdAt: 1
+//             }
+//         },
+//         {
+//             $limit:5
+//         },
+//         {
+//             $skip:5
+//         }
+// }
+//     ]
+// const pipeline = [
+//     {
+//         $group:{
+//             _id: '$status',
+//             totalBookings:{
+//                 $sum:1
+//             },
+//             totalpassenger:{
+//                 $sum:'$quantity'
+//             }
+//         }
+//     }
+// ]
+const pipeline = [
+    {
+        $addFields:{
+            userObjectId:{
+                $toObjectId:'$userId'
+            }
+        }
+    },
+    {
+        $lookup:{
+            from:'user',
+            localField: 'userObjectId',
+            foreignField: '_id',
+            as:'user'
+        }
+    },
+    {
+        $unwind:'$user'
+    },
+    {
+        $lookup:{
+            from: 'trains',
+            localField: 'trainId',
+            foreignFiled: '_id',
+            as: 'train'
+        }
+    },
+    {
+$unwide:{
+
+}
+    },
+    {
+        $addFeilds:{
+            trainObjectId:{
+                $toString:'$trainId'
+            }
+        }
+    },
+    {
+        $project:{
+            
+        }
+    }
+    // {
+
+    //     $addField:{
+    //         userObjectId: {
+    //             $toObjectId:'$userId'
+    //         }
+    //     }
+    // }
+    // {
+    //     $lookup:{
+    //         from:'user',
+    //         localField:'userId',
+    //         foreignField:'_id',
+    //         as:'user'
+    //     }
+    // }
+]
+    const result = await bookingsCollection.aggregate(pipeline).toArray()
+// const result = await bookingsCollection.find({quantity: 1}).toArray()
+res.send(result)
 })
