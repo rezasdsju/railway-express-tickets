@@ -60,9 +60,15 @@ export async function proxy(request: NextRequest) {
 
   const role = roleOf(session.user)
 
+  if (pathname === "/dashboard" && role === "PASSENGER") {
+    return NextResponse.redirect(
+      new URL("/dashboard/bookings", request.url)
+    )
+  }
+
   if (!canAccessDashboard(pathname, role)) {
     return NextResponse.redirect(
-      new URL(role === "PASSENGER" ? "/" : "/dashboard", request.url)
+      new URL(role === "PASSENGER" ? "/dashboard/bookings" : "/dashboard", request.url)
     )
   }
 

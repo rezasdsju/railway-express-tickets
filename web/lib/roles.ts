@@ -18,11 +18,18 @@ export function isStaffRole(role: UserRole) {
   return role === "OPERATOR" || role === "ADMIN"
 }
 
-// SCR-013 to SCR-017: staff areas are shared by Admin and Operator, except
-// user/role management, which is Admin only (BINV-016).
+// SCR-010 is passenger history; staff can access the same route for SCR-016.
+// Staff areas are shared by Admin and Operator, except user/role management.
 export function canAccessDashboard(pathname: string, role: UserRole) {
   if (pathname === "/dashboard/users" || pathname.startsWith("/dashboard/users/")) {
     return role === "ADMIN"
+  }
+
+  if (
+    pathname === "/dashboard/bookings" ||
+    pathname.startsWith("/dashboard/bookings/")
+  ) {
+    return true
   }
 
   return isStaffRole(role)

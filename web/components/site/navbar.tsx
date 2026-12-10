@@ -97,10 +97,15 @@ export function Navbar() {
   const user = session?.user
   const role = roleOf(user)
   const showDashboard = Boolean(user) && isStaffRole(role)
+  const showPassengerBookings = Boolean(user) && role === "PASSENGER"
+  const accountHref =
+    role === "PASSENGER" ? "/dashboard/bookings" : "/dashboard"
 
   const links = [
     { href: "#search", label: "Search trains" },
-    { href: "/bookings", label: "My bookings" },
+    ...(showPassengerBookings
+      ? [{ href: "/dashboard/bookings", label: "My bookings" }]
+      : []),
     ...(showDashboard ? [{ href: "/dashboard", label: "Dashboard" }] : []),
     { href: "/help", label: "Help" },
   ]
@@ -177,21 +182,15 @@ export function Navbar() {
             />
           ) : user ? (
             <div className="hidden items-center gap-3 md:flex">
-              {showDashboard ? (
-                <Link
-                  href="/dashboard"
-                  className={cn(
-                    "flex items-center gap-2.5 rounded-full border border-white/10 bg-white/[0.04] py-1 pr-3.5 pl-1 transition-colors hover:border-white/20 hover:bg-white/[0.07]",
-                    focusRing
-                  )}
-                >
-                  <UserIdentity user={user} role={role} />
-                </Link>
-              ) : (
-                <div className="flex items-center gap-2.5 rounded-full border border-white/10 bg-white/[0.04] py-1 pr-3.5 pl-1">
-                  <UserIdentity user={user} role={role} />
-                </div>
-              )}
+              <Link
+                href={accountHref}
+                className={cn(
+                  "flex items-center gap-2.5 rounded-full border border-white/10 bg-white/[0.04] py-1 pr-3.5 pl-1 transition-colors hover:border-white/20 hover:bg-white/[0.07]",
+                  focusRing
+                )}
+              >
+                <UserIdentity user={user} role={role} />
+              </Link>
 
               <button
                 type="button"
