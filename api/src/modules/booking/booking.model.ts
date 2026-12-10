@@ -65,6 +65,12 @@ void bookingsCollection
     console.error("Could not ensure the bookings index:", error)
   })
 
+void bookingsCollection
+  .createIndex({ userId: 1, createdAt: -1 })
+  .catch((error) => {
+    console.error("Could not ensure the passenger booking history index:", error)
+  })
+
 export function toBookingSummary(booking: Booking): BookingSummary {
   return {
     id: booking._id.toHexString(),

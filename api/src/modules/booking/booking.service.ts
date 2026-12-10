@@ -1,9 +1,13 @@
 import { randomUUID } from "node:crypto"
 
-import { ObjectId } from "mongodb"
+import { ObjectId, type Filter } from "mongodb"
 
 import { trainCollection } from "../train/train.model.ts"
-import { bookingsCollection, type Booking } from "./booking.model.ts"
+import {
+  bookingsCollection,
+  type Booking,
+  type BookingStatus,
+} from "./booking.model.ts"
 
 export type CreateBookingInput = {
   userId: string
@@ -16,6 +20,24 @@ export type CreateBookingResult =
   | { ok: true; booking: Booking }
   | { ok: false; reason: "TRAIN_NOT_FOUND" }
   | { ok: false; reason: "INSUFFICIENT_SEATS"; remaining: number }
+
+export type BookingFilters = {
+  userId?: string
+  status?: BookingStatus
+  trainId?: ObjectId
+  createdAt?: { $gte?: Date; $lt?: Date }
+}
+
+export type BookingSort =
+  | { createdAt: 1 | -1 }
+  | { confirmedAt: -1 }
+
+export type ListBookingsInput = {
+  filters: BookingFilters
+  page: number
+  pageSize: number
+  sort: BookingSort
+}
 
 // Booking submission is not a reservation: it writes one PENDING_PAYMENT
 // document and never touches trains.confirmedCount or the payments collection
@@ -59,7 +81,33 @@ const createPendingBooking = async (
 const findBookingById = (bookingId: ObjectId) =>
   bookingsCollection.findOne({ _id: bookingId })
 
+const listBookings = async ({
+  filters,
+  page,
+  pageSize,
+  sort,
+}: ListBookingsInput) => {
+  const query: Filter<Booking> = {}
+  if (filters.userId !== undefined) query.userId = filters.userId
+  if (filters.status !== undefined) query.status = filters.status
+  if (filters.trainId !== undefined) query.trainId = filters.trainId
+  if (filters.createdAt !== undefined) query.createdAt = filters.createdAt
+
+  const [bookings, totalItems] = await Promise.all([
+    bookingsCollection
+      .find(query)
+      .sort(sort)
+      .skip((page - 1) * pageSize)
+      .limit(pageSize)
+      .toArray(),
+    bookingsCollection.countDocuments(query),
+  ])
+
+  return { bookings, totalItems }
+}
+
 export default {
   createPendingBooking,
   findBookingById,
+  listBookings,
 }

@@ -2,13 +2,19 @@ import { ObjectId } from "mongodb"
 import type { Request, Response } from "express"
 
 import { getSessionUser, sendError } from "../../api/session.ts"
-import { toBookingSummary } from "./booking.model.ts"
+import {
+  BOOKING_STATUSES,
+  toBookingSummary,
+  type BookingStatus,
+} from "./booking.model.ts"
 import bookingService from "./booking.service.ts"
 
 const BOOKING_FIELDS = ["trainId", "quantity", "passengerNames"] as const
 const TRAIN_ID_PATTERN = /^[a-fA-F0-9]{24}$/
 const NAME_LIMIT = 120
 const MAX_QUANTITY = 100
+const DHAKA_UTC_OFFSET_MS = 6 * 60 * 60 * 1000
+const DAY_IN_MS = 24 * 60 * 60 * 1000
 
 // Server-owned booking fields. A client may never set ownership, lifecycle, or
 // payment facts (AGENTS.md; BINV-001/BINV-012).
@@ -43,8 +49,81 @@ type ParseResult = { ok: true; value: BookingInput } | ParseFail
 
 type NamesResult = { ok: true; value: string[] } | ParseFail
 
+const BOOKING_LIST_QUERY_FIELDS = new Set([
+  "status",
+  "trainId",
+  "fromDate",
+  "toDate",
+  "userId",
+  "page",
+  "pageSize",
+  "sort",
+])
+const BOOKING_SORTS = {
+  "createdAt:desc": { createdAt: -1 },
+  "createdAt:asc": { createdAt: 1 },
+  "confirmedAt:desc": { confirmedAt: -1 },
+} as const
+
 function invalid(message: string): ParseFail {
   return { ok: false, status: 400, code: "VALIDATION_ERROR", message }
+}
+
+function readSingleQuery(value: unknown): string | undefined | null {
+  if (value === undefined) return undefined
+  if (typeof value !== "string") return null
+  return value.trim() || undefined
+}
+
+function readPositiveInteger(
+  value: unknown,
+  fallback: number,
+  maximum?: number
+): number | null {
+  const parsed = readSingleQuery(value)
+  if (parsed === undefined) return fallback
+  if (parsed === null || !/^\d+$/.test(parsed)) return null
+
+  const integer = Number(parsed)
+  if (
+    !Number.isSafeInteger(integer) ||
+    integer < 1 ||
+    (maximum !== undefined && integer > maximum)
+  ) {
+    return null
+  }
+
+  return integer
+}
+
+function isBookingStatus(value: string): value is BookingStatus {
+  return (BOOKING_STATUSES as readonly string[]).includes(value)
+}
+
+function isBookingSort(value: string): value is keyof typeof BOOKING_SORTS {
+  return Object.hasOwn(BOOKING_SORTS, value)
+}
+
+function startOfDhakaDay(value: string): Date | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
+  if (!match) return null
+
+  const year = Number(match[1])
+  const month = Number(match[2])
+  const day = Number(match[3])
+  const utcDate = new Date(0)
+  utcDate.setUTCHours(0, 0, 0, 0)
+  utcDate.setUTCFullYear(year, month - 1, day)
+
+  if (
+    utcDate.getUTCFullYear() !== year ||
+    utcDate.getUTCMonth() !== month - 1 ||
+    utcDate.getUTCDate() !== day
+  ) {
+    return null
+  }
+
+  return new Date(utcDate.getTime() - DHAKA_UTC_OFFSET_MS)
 }
 
 function parsePassengerNames(
@@ -173,6 +252,148 @@ const createBooking = async (req: Request, res: Response) => {
   res.status(201).send({ data: toBookingSummary(result.booking) })
 }
 
+const listBookings = async (req: Request, res: Response) => {
+  const user = await getSessionUser(req)
+
+  if (!user) {
+    return sendError(res, 401, "UNAUTHENTICATED", "Sign in to continue.")
+  }
+
+  const role = (user as { role?: string }).role
+  if (role !== "PASSENGER" && role !== "OPERATOR" && role !== "ADMIN") {
+    return sendError(res, 403, "FORBIDDEN", "You cannot read bookings.")
+  }
+
+  const unknownFields = Object.keys(req.query).filter(
+    (field) => !BOOKING_LIST_QUERY_FIELDS.has(field)
+  )
+  if (unknownFields.length > 0) {
+    return sendError(
+      res,
+      400,
+      "VALIDATION_ERROR",
+      `Unexpected query parameter(s): ${unknownFields.join(", ")}.`
+    )
+  }
+
+  const statusValue = readSingleQuery(req.query.status)
+  const trainIdValue = readSingleQuery(req.query.trainId)
+  const fromDateValue = readSingleQuery(req.query.fromDate)
+  const toDateValue = readSingleQuery(req.query.toDate)
+  const userIdValue = readSingleQuery(req.query.userId)
+  const page = readPositiveInteger(req.query.page, 1)
+  const pageSize = readPositiveInteger(req.query.pageSize, 20, 100)
+  const sortValueQuery = readSingleQuery(req.query.sort)
+  const sortValue = sortValueQuery || "createdAt:desc"
+
+  if (
+    statusValue === null ||
+    trainIdValue === null ||
+    fromDateValue === null ||
+    toDateValue === null ||
+    userIdValue === null ||
+    page === null ||
+    pageSize === null ||
+    sortValueQuery === null ||
+    !isBookingSort(sortValue)
+  ) {
+    return sendError(
+      res,
+      400,
+      "VALIDATION_ERROR",
+      "Booking filters, pagination, or sort are invalid."
+    )
+  }
+
+  if (statusValue !== undefined && !isBookingStatus(statusValue)) {
+    return sendError(
+      res,
+      400,
+      "VALIDATION_ERROR",
+      "status must be a supported booking status."
+    )
+  }
+
+  if (
+    trainIdValue !== undefined &&
+    !/^[a-fA-F0-9]{24}$/.test(trainIdValue)
+  ) {
+    return sendError(
+      res,
+      400,
+      "VALIDATION_ERROR",
+      "trainId must be a 24-character hex id."
+    )
+  }
+
+  if (role === "PASSENGER" && userIdValue !== undefined) {
+    return sendError(
+      res,
+      403,
+      "FORBIDDEN",
+      "Passenger booking history is limited to your own account."
+    )
+  }
+
+  if (userIdValue !== undefined && userIdValue.length > 128) {
+    return sendError(res, 400, "VALIDATION_ERROR", "userId is invalid.")
+  }
+
+  const fromDate = fromDateValue
+    ? startOfDhakaDay(fromDateValue)
+    : undefined
+  const toDate = toDateValue ? startOfDhakaDay(toDateValue) : undefined
+  if (
+    (fromDateValue !== undefined && !fromDate) ||
+    (toDateValue !== undefined && !toDate) ||
+    (fromDate && toDate && fromDate > toDate)
+  ) {
+    return sendError(
+      res,
+      400,
+      "VALIDATION_ERROR",
+      "fromDate and toDate must be valid YYYY-MM-DD dates in chronological order."
+    )
+  }
+
+  if ((page - 1) * pageSize > Number.MAX_SAFE_INTEGER) {
+    return sendError(res, 400, "VALIDATION_ERROR", "page is too large.")
+  }
+
+  const filters = {
+    userId: role === "PASSENGER" ? user.id : userIdValue,
+    status: statusValue,
+    trainId: trainIdValue ? new ObjectId(trainIdValue) : undefined,
+    createdAt:
+      fromDate || toDate
+        ? {
+            ...(fromDate ? { $gte: fromDate } : {}),
+            ...(toDate ? { $lt: new Date(toDate.getTime() + DAY_IN_MS) } : {}),
+          }
+        : undefined,
+  }
+  const sort = BOOKING_SORTS[sortValue]
+
+  const result = await bookingService.listBookings({
+    filters,
+    page,
+    pageSize,
+    sort,
+  })
+  const totalPages = Math.ceil(result.totalItems / pageSize)
+
+  return res.send({
+    data: result.bookings.map(toBookingSummary),
+    pagination: {
+      page,
+      pageSize,
+      totalItems: result.totalItems,
+      totalPages,
+      hasNext: page < totalPages,
+    },
+  })
+}
+
 const BOOKING_ID_PATTERN = /^[a-fA-F0-9]{24}$/
 
 // Own-only for Passengers; Operators and Admins may read any booking
@@ -211,5 +432,6 @@ const getBooking = async (req: Request, res: Response) => {
 
 export default {
   createBooking,
+  listBookings,
   getBooking,
 }
