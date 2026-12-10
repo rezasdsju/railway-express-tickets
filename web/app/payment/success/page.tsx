@@ -29,12 +29,20 @@ export default function PaymentSuccessPage() {
             Your payment was received. Seats are confirmed only after the
             provider&apos;s confirmation is verified.
           </p>
-          <Link
-            href="/search"
-            className="mt-6 inline-flex items-center justify-center rounded-xl bg-[#F2B441] px-5 py-2.5 text-sm font-semibold text-[#08110F] transition-colors hover:bg-[#F7C567] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F2B441] focus-visible:ring-offset-2 focus-visible:ring-offset-[#08110F]"
-          >
-            Back to search
-          </Link>
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-4">
+            <Link
+              href="/dashboard/bookings"
+              className="inline-flex items-center justify-center rounded-xl bg-[#F2B441] px-5 py-2.5 text-sm font-semibold text-[#08110F] transition-colors hover:bg-[#F7C567] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F2B441] focus-visible:ring-offset-2 focus-visible:ring-offset-[#08110F]"
+            >
+              View my bookings
+            </Link>
+            <Link
+              href="/search"
+              className="rounded-lg px-2 py-2 text-sm text-[#C7D4CF] transition-colors hover:text-[#F4F1E8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F2B441] focus-visible:ring-offset-2 focus-visible:ring-offset-[#08110F]"
+            >
+              Back to search
+            </Link>
+          </div>
         </section>
       </main>
     </div>
