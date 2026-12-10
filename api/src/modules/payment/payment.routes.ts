@@ -14,59 +14,23 @@ paymentRouter.get('/', paymentController.getAllPayments)
 const clientHostUrl = process.env.CLIENT_HOST_URL ?? 'http://localhost:3000'
 const serverHostUrl = process.env.SERVER_HOST_URL ?? 'http://localhost:5000'
 
-paymentRouter.post('/success', async (req, res) => {
-    const { val_id } = req.body ?? {}
-    if (!val_id) {
-        return res.redirect(`${clientHostUrl}/payment/failure`)
+paymentRouter.post('/success', async(req, res) => {
+    const {val_id} = req.body
+    const validationData = {
+        val_id
+    } 
+    const validationResponse=getSSLCz().validate(validationData)
+    if (validationResponse.status==='VALID' || validationResponse.status==='Vlidated'){
+// payments status update
     }
-
-    try {
-        const validationResponse = await getSSLCz().validate({ val_id })
-        console.log('payment validation:', validationResponse)
-
-        const isPaid =
-            validationResponse.status === 'VALID' ||
-            validationResponse.status === 'VALIDATED'
-        if (!isPaid) {
-            return res.redirect(`${clientHostUrl}/payment/failure`)
-        }
-
-        // tran_id is persisted on the booking at init, so it is the correlation
-        // key for the callback (docs/database/TRANSACTION_STRATEGY.md §5).
-        const booking = await bookingsCollection.findOne({
-            providerTransactionId: validationResponse.tran_id,
-        })
-        if (booking) {
-            const now = new Date()
-            await bookingsCollection.updateOne(
-                { _id: booking._id, status: 'PENDING_PAYMENT' },
-                {
-                    $set: {
-                        status: 'CONFIRMED',
-                        totalPaid: {
-                            amountMinor: Math.round(Number(validationResponse.amount) * 100),
-                            currency: 'BDT',
-                        },
-                        paymentSucceededAt: now,
-                        confirmedAt: now,
-                        updatedAt: now,
-                    },
-                }
-            )
-        }
-
-        res.redirect(`${clientHostUrl}/payment/success`)
-    } catch (error) {
-        console.error('payment validation failed:', error)
-        res.redirect(`${clientHostUrl}/payment/failure`)
-    }
+    res.redirect(`${clientHostUrl}/payment/success`)
 })
 
 const getSSLCz = ()=>{
     const sslcz = new SSLCommerzPayment(
-        process.env.SSLCOMMERZ_STORE_ID,
+          process.env.SSLCOMMERZ_STORE_ID,
         process.env.SSLCOMMERZ_STORE_PASS,
-        process.env.SSLCOMMERZ_STORE_IS_LIVE === 'true'
+        process.env.SSLCOMMERZ_STORE_IS_LIVE
     )
     return sslcz
 }
@@ -93,13 +57,6 @@ paymentRouter.post('/init', async (req, res) => {
     const totalAmount = (train.fare.amountMinor * booking.quantity) / 100
     const tranId = `txn_${randomUUID()}`
     console.log('payment init:', { bookingId, totalAmount, tranId })
-
-    // Persist the gateway transaction id so the success callback can correlate
-    // the provider response to this booking (INDEX_STRATEGY.md §3.2).
-    await bookingsCollection.updateOne(
-        { _id: booking._id },
-        { $set: { providerTransactionId: tranId, updatedAt: new Date() } }
-    )
 
     const data = {
         total_amount: totalAmount,
