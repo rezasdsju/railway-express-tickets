@@ -396,6 +396,37 @@ const listBookings = async (req: Request, res: Response) => {
 
 const BOOKING_ID_PATTERN = /^[a-fA-F0-9]{24}$/
 
+// Staff-only: every booking for one train, used by the train tickets view.
+// Only the bookings collection is read (no aggregation yet).
+const listBookingsByTrain = async (req: Request, res: Response) => {
+  const user = await getSessionUser(req)
+
+  if (!user) {
+    return sendError(res, 401, "UNAUTHENTICATED", "Sign in to continue.")
+  }
+
+  const role = (user as { role?: string }).role
+  if (role !== "OPERATOR" && role !== "ADMIN") {
+    return sendError(res, 403, "FORBIDDEN", "You cannot read bookings.")
+  }
+
+  const trainId = req.params.trainId
+  if (typeof trainId !== "string" || !TRAIN_ID_PATTERN.test(trainId)) {
+    return sendError(
+      res,
+      400,
+      "VALIDATION_ERROR",
+      "trainId must be a 24-character hex id."
+    )
+  }
+
+  const bookings = await bookingService.listBookingsByTrain(
+    new ObjectId(trainId)
+  )
+
+  res.send({ data: bookings.map(toBookingSummary) })
+}
+
 // Own-only for Passengers; Operators and Admins may read any booking
 // (docs/api/API_DESIGN.md §4.3). A passenger asking for someone else's
 // booking receives 404 so the record's existence is not exposed.
@@ -433,5 +464,6 @@ const getBooking = async (req: Request, res: Response) => {
 export default {
   createBooking,
   listBookings,
+  listBookingsByTrain,
   getBooking,
 }

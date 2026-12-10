@@ -81,6 +81,10 @@ const createPendingBooking = async (
 const findBookingById = (bookingId: ObjectId) =>
   bookingsCollection.findOne({ _id: bookingId })
 
+// Bookings for one train, newest first. No train/catalog aggregation yet.
+const listBookingsByTrain = (trainId: ObjectId) =>
+  bookingsCollection.find({ trainId }).sort({ createdAt: -1 }).toArray()
+
 const listBookings = async ({
   filters,
   page,
@@ -110,4 +114,5 @@ export default {
   createPendingBooking,
   findBookingById,
   listBookings,
+  listBookingsByTrain,
 }
