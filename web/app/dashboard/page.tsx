@@ -1,4 +1,5 @@
 import { OverviewSections } from "@/components/dashboard/overview-sections"
+import { OverviewStatsCards } from "@/components/dashboard/overview-stats"
 
 export default function DashboardPage() {
   return (
@@ -14,6 +15,8 @@ export default function DashboardPage() {
           Accounts, schedules, and bookings in one place. Pick an area to start.
         </p>
       </header>
+
+      <OverviewStatsCards />
 
       <section aria-labelledby="sections-heading">
         <h2 id="sections-heading" className="sr-only">
