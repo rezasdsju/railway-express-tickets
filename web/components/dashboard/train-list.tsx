@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import Link from "next/link"
-import { Eye, Pencil, Plus, TrainFront, Trash2 } from "lucide-react"
+import { Eye, Pencil, Plus, Ticket, TrainFront, Trash2 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
@@ -299,6 +299,17 @@ export function TrainList() {
                           {train.capacity} seats
                         </p>
                         <div className="flex gap-1">
+                          <Link
+                            href={`/dashboard/trains/${train._id}/tickets`}
+                            aria-label={`View tickets for ${train.name}`}
+                            title="View tickets"
+                            className={cn(
+                              "inline-flex size-7 items-center justify-center rounded-lg text-[#C7D4CF] transition-colors hover:bg-white/5 hover:text-[#F4F1E8]",
+                              focusRing
+                            )}
+                          >
+                            <Ticket aria-hidden="true" className="size-3.5" />
+                          </Link>
                           <Button
                             type="button"
                             variant="ghost"
