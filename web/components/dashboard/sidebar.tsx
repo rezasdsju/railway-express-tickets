@@ -58,6 +58,7 @@ export function DashboardSidebar() {
 
   const user = session?.user
   const role = roleOf(user)
+  const isPassenger = role === "PASSENGER"
   const visibleGroups =
     user && !isPending
       ? navGroups
@@ -116,10 +117,12 @@ export function DashboardSidebar() {
       <aside className="hidden lg:flex lg:flex-col lg:gap-6 lg:self-start">
         <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
           <p className="font-mono text-[10px] tracking-[0.22em] text-[#F2B441] uppercase">
-            Staff workspace
+            {isPassenger ? "Passenger account" : "Staff workspace"}
           </p>
           <p className="mt-2 text-sm leading-relaxed text-[#8FA39B]">
-            Railway Express operations
+            {isPassenger
+              ? "Your journeys and tickets"
+              : "Railway Express operations"}
           </p>
 
           <div className="mt-5 flex flex-col gap-5">

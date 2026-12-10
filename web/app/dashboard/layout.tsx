@@ -5,7 +5,7 @@ import { Navbar } from "@/components/site/navbar"
 
 export const metadata: Metadata = {
   title: "Dashboard — Railway Express",
-  description: "Staff workspace for trains, bookings, and user roles.",
+  description: "Review passenger bookings or manage railway operations.",
 }
 
 export default function DashboardLayout({
