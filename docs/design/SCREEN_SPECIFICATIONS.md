@@ -188,10 +188,11 @@ flowchart LR
 | Audience | Passenger |
 | Entry points | Account navigation, SCR-008 |
 | Primary content | Booking reference, train details, passenger names, total paid, confirmation status. |
-| User actions | Select a booking. |
+| User actions | Select a booking; search trains when no history is available. |
 | System response | Opens SCR-011. |
 | Success state | Own confirmed bookings displayed. |
-| Error states | Other passenger access denied; empty state deferred. |
+| Empty state | Show a message that booking history will appear here and link to train search; do not show fabricated booking data. |
+| Error states | Other passenger access denied. |
 
 ### SCR-011 — Booking Detail / Ticket
 
@@ -304,7 +305,6 @@ flowchart LR
 | SDEF-005 | Booking reference and ticket number display format | AMB-007 |
 | SDEF-006 | Duplicate submission handling screens | AMB-008 |
 | SDEF-007 | Support/contact screen | AMB-010 |
-| SDEF-008 | Empty booking history screen | No approved requirement |
 | SDEF-009 | In-app refund tracking/admin exception screen | AMB-013 |
 | SDEF-010 | Seat hold screens/timer | Future version |
 | SDEF-011 | Route map, stop list, journey segment, coach, or seat map screens | DCON-001–DCON-005 |

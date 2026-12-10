@@ -199,7 +199,7 @@ flowchart TD
 **User actions:** sign in; open history; select booking.  
 **System responses:** show only own confirmed bookings with required fields.  
 **Success states:** passenger views ticket details.  
-**Error states:** unauthorized access denied; empty-history presentation deferred; ticket number format deferred under AMB-007.
+**Error states:** unauthorized access denied; ticket number format deferred under AMB-007. Booking history displays the Passenger's own bookings, offers pagination when needed, and shows a searchable empty state when none exist.
 
 ---
 
