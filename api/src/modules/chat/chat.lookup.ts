@@ -22,6 +22,7 @@ type SessionUser = {
 const BOOKING_TOPIC =
     /\b(booking|bookings|confirmation|reference|transaction|payment|ticket|pnr)\b/i
 const PERSONAL = /\b(my|mine|me|i)\b/i
+const POSSESSIVE = /\b(my|mine)\b/i
 const PAYMENT_TOPIC = /\b(payment|transaction)\b/i
 const LATEST = /\b(last|latest|recent|newest)\b/i
 
@@ -36,15 +37,26 @@ export function detectLookupKind(
 ): LookupKind | null {
     if (!BOOKING_TOPIC.test(message)) return null
 
-    if (PERSONAL.test(message)) return "own-booking"
+    if (isStaff(role)) {
+        // "Show me the latest payment" is a network-wide staff lookup, while
+        // "my last payment" stays scoped to the staff member's own booking.
+        if (
+            PAYMENT_TOPIC.test(message) &&
+            LATEST.test(message) &&
+            !POSSESSIVE.test(message)
+        ) {
+            return "latest-payment"
+        }
 
-    if (isStaff(role) && PAYMENT_TOPIC.test(message) && LATEST.test(message)) {
-        return "latest-payment"
+        return POSSESSIVE.test(message) || LATEST.test(message)
+            ? "own-booking"
+            : null
     }
 
-    if (role === "PASSENGER" && LATEST.test(message)) return "own-booking"
-
-    return null
+    // Passengers only ever read their own bookings.
+    return PERSONAL.test(message) || LATEST.test(message)
+        ? "own-booking"
+        : null
 }
 
 function formatAmount(amountMinor: number | { toString(): string }) {
@@ -62,6 +74,9 @@ function describeBooking(booking: Booking) {
         `bookingReference: ${booking.bookingReference ?? "not assigned yet"}`,
         `providerTransactionId: ${booking.providerTransactionId}`,
         `status: ${booking.status}`,
+        `passengers: ${booking.tickets
+            .map((ticket) => ticket.passengerName)
+            .join(", ")}`,
         `tickets: ${booking.quantity}`,
         `totalPaid: ${booking.totalPaid ? formatAmount(booking.totalPaid.amountMinor) : "not paid"}`,
         `createdAt: ${formatDate(booking.createdAt)}`,
@@ -96,28 +111,14 @@ export async function runChatLookup(
             }
         }
 
-        const latest = bookings[0]
-        const latestConfirmed = bookings.find(
-            (booking) => booking.status === "CONFIRMED"
-        )
-
-        const sections = [
-            `Latest booking:\n  ${describeBooking(latest)}`,
-        ]
-
-        if (
-            latestConfirmed &&
-            !latestConfirmed._id.equals(latest._id)
-        ) {
-            sections.push(
-                `Latest confirmed booking:\n  ${describeBooking(latestConfirmed)}`
-            )
-        }
+        const sections = bookings
+            .map((booking, index) => `${index + 1}.\n  ${describeBooking(booking)}`)
+            .join("\n\n")
 
         return {
             kind,
             found: true,
-            context: `Bookings for this signed-in user (newest first):\n\n${sections.join("\n\n")}`,
+            context: `Bookings for this signed-in passenger (newest first):\n  ${sections}`,
         }
     }
 
@@ -156,6 +157,11 @@ export async function runChatLookup(
             ? `bookingReference: ${booking.bookingReference}`
             : null,
         booking ? `bookingStatus: ${booking.status}` : null,
+        booking
+            ? `passengers: ${booking.tickets
+                  .map((ticket) => ticket.passengerName)
+                  .join(", ")}`
+            : null,
     ]
         .filter(Boolean)
         .join("\n  ")

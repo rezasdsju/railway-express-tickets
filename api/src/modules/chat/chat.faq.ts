@@ -252,7 +252,9 @@ export function buildSystemInstruction(
             "This was read from the database for this signed-in user during this request. Treat it as authoritative and do not contradict it.",
             liveContext,
             "- When the question is about a booking or transaction, answer from LIVE DATA CONTEXT and quote identifiers exactly as shown.",
-            "- Never invent a booking reference or transaction id. If LIVE DATA CONTEXT says no record was found, say so plainly."
+            "- Never invent a booking reference or transaction id. If LIVE DATA CONTEXT says no record was found, say so plainly.",
+            "- Passenger booking data belongs to the signed-in user: refer to it as their bookings.",
+            "- A block labelled 'Latest successful payment on the network' is staff-only network data: describe it as the latest passenger payment, never as the user's own payment."
         )
     }
 
