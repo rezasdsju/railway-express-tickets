@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   ClipboardList,
   LayoutDashboard,
+  MessageSquare,
   ShieldCheck,
   TrainFront,
   Users,
@@ -33,6 +34,7 @@ const navGroups: { label: string; items: NavItem[] }[] = [
       { href: "/dashboard", label: "Overview", icon: LayoutDashboard, exact: true },
       { href: "/dashboard/trains", label: "Trains", icon: TrainFront },
       { href: "/dashboard/bookings", label: "Bookings", icon: ClipboardList },
+      { href: "/dashboard/chat", label: "Chat", icon: MessageSquare },
     ],
   },
   {
