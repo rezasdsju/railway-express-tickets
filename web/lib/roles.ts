@@ -20,6 +20,7 @@ export function isStaffRole(role: UserRole) {
 
 // SCR-010 is passenger history; staff can access the same route for SCR-016.
 // Staff areas are shared by Admin and Operator, except user/role management.
+// Support chat is open to every signed-in role; the API scopes data by role.
 export function canAccessDashboard(pathname: string, role: UserRole) {
   if (pathname === "/dashboard/users" || pathname.startsWith("/dashboard/users/")) {
     return role === "ADMIN"
@@ -27,7 +28,9 @@ export function canAccessDashboard(pathname: string, role: UserRole) {
 
   if (
     pathname === "/dashboard/bookings" ||
-    pathname.startsWith("/dashboard/bookings/")
+    pathname.startsWith("/dashboard/bookings/") ||
+    pathname === "/dashboard/chat" ||
+    pathname.startsWith("/dashboard/chat/")
   ) {
     return true
   }
