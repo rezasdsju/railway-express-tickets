@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto"
 import { Router } from "express";
 import { ObjectId } from "mongodb";
 import SSLCommerzPayment from "sslcommerz-lts";
+import { getSessionUser, sendError } from "../../api/session.ts";
 import { bookingsCollection } from "../booking/booking.model.ts";
 import { trainCollection } from "../train/train.model.ts";
 import paymentController from "./payment.controller.ts";
@@ -38,6 +39,12 @@ const getSSLCz = () => {
 paymentRouter.post('/init', async (req, res) => {
     console.log('payment init body:', req.body)
 
+    // Checkout is for signed-in users only. The session decides who may pay.
+    const user = await getSessionUser(req)
+    if (!user) {
+        return sendError(res, 401, "UNAUTHENTICATED", "Sign in to continue.")
+    }
+
     const bookingId = req.body?.bookingId
     if (typeof bookingId !== 'string' || !ObjectId.isValid(bookingId)) {
         return res.status(400).send({ success: false, message: 'A valid bookingId is required.' })
@@ -46,6 +53,24 @@ paymentRouter.post('/init', async (req, res) => {
     const booking = await bookingsCollection.findOne({ _id: new ObjectId(bookingId) })
     if (!booking) {
         return res.status(404).send({ success: false, message: 'Booking not found.' })
+    }
+
+    // Passengers may only pay for their own booking; staff may start checkout for
+    // any booking. A passenger asking for someone else's booking gets 404 so the
+    // record's existence is not exposed.
+    const role = (user as { role?: string }).role
+    const isStaff = role === 'OPERATOR' || role === 'ADMIN'
+    if (!isStaff && booking.userId !== user.id) {
+        return res.status(404).send({ success: false, message: 'Booking not found.' })
+    }
+
+    // Only an unpaid booking can start checkout (API_DESIGN §5.3).
+    if (booking.status !== 'PENDING_PAYMENT') {
+        return res.status(409).send({
+            success: false,
+            code: 'BOOKING_NOT_PENDING',
+            message: 'This booking is no longer awaiting payment.',
+        })
     }
 
     const train = await trainCollection.findOne({ _id: booking.trainId })
