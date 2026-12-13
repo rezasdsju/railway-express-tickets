@@ -5,90 +5,17 @@ import Link from "next/link"
 import {
   CheckCircle2,
   CircleAlert,
-  ClipboardList,
   Clock3,
   TrainFront,
 } from "lucide-react"
 
-import { authClient } from "@/lib/auth-client"
-import { roleOf } from "@/lib/roles"
+import {
+  errorMessage,
+  isBookingListResponse,
+  type BookingListResponse,
+  type BookingSummary,
+} from "@/lib/bookings"
 import { formatFare } from "@/lib/train-format"
-
-type BookingSummary = {
-  id: string
-  userId: string
-  trainId: string
-  status: "PENDING_PAYMENT" | "CONFIRMED" | "PAID_UNCONFIRMED"
-  quantity: number
-  tickets: { passengerName: string }[]
-  totalPaid: { amountMinor: number; currency: "BDT" } | null
-  bookingReference: string | null
-  createdAt: string
-  updatedAt: string
-}
-
-type BookingListResponse = {
-  data: BookingSummary[]
-  pagination: {
-    page: number
-    pageSize: number
-    totalItems: number
-    totalPages: number
-    hasNext: boolean
-  }
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === "object" && !Array.isArray(value)
-}
-
-function isBookingSummary(value: unknown): value is BookingSummary {
-  if (!isRecord(value)) return false
-  const statuses = ["PENDING_PAYMENT", "CONFIRMED", "PAID_UNCONFIRMED"]
-
-  return (
-    typeof value.id === "string" &&
-    typeof value.userId === "string" &&
-    typeof value.trainId === "string" &&
-    typeof value.status === "string" &&
-    statuses.includes(value.status) &&
-    typeof value.quantity === "number" &&
-    Array.isArray(value.tickets) &&
-    value.tickets.every(
-      (ticket) => isRecord(ticket) && typeof ticket.passengerName === "string"
-    ) &&
-    (value.totalPaid === null ||
-      (isRecord(value.totalPaid) &&
-        typeof value.totalPaid.amountMinor === "number" &&
-        value.totalPaid.currency === "BDT")) &&
-    (typeof value.bookingReference === "string" ||
-      value.bookingReference === null) &&
-    typeof value.createdAt === "string" &&
-    Number.isFinite(Date.parse(value.createdAt)) &&
-    typeof value.updatedAt === "string" &&
-    Number.isFinite(Date.parse(value.updatedAt))
-  )
-}
-
-function isBookingListResponse(value: unknown): value is BookingListResponse {
-  if (!isRecord(value) || !Array.isArray(value.data) || !isRecord(value.pagination)) {
-    return false
-  }
-
-  return (
-    value.data.every(isBookingSummary) &&
-    typeof value.pagination.page === "number" &&
-    typeof value.pagination.pageSize === "number" &&
-    typeof value.pagination.totalItems === "number" &&
-    typeof value.pagination.totalPages === "number" &&
-    typeof value.pagination.hasNext === "boolean"
-  )
-}
-
-function errorMessage(value: unknown) {
-  if (!isRecord(value) || !isRecord(value.error)) return null
-  return typeof value.error.message === "string" ? value.error.message : null
-}
 
 const statusPresentation = {
   PENDING_PAYMENT: {
@@ -119,7 +46,7 @@ function formatBookingDate(value: string) {
   }).format(new Date(value))
 }
 
-function PassengerBookings() {
+export function PassengerBookings() {
   const [bookings, setBookings] = React.useState<BookingSummary[]>([])
   const [pagination, setPagination] =
     React.useState<BookingListResponse["pagination"] | null>(null)
@@ -378,51 +305,4 @@ function PassengerBookings() {
       ) : null}
     </div>
   )
-}
-
-function StaffBookings() {
-  return (
-    <div className="flex flex-col gap-8">
-      <header className="border-b border-white/10 pb-8">
-        <p className="font-mono text-[10px] tracking-[0.22em] text-[#F2B441] uppercase">
-          Reservations
-        </p>
-        <h1 className="mt-3 text-3xl font-medium tracking-[-0.03em] text-balance sm:text-4xl">
-          Bookings
-        </h1>
-        <p className="mt-3 max-w-xl text-sm leading-relaxed text-[#8FA39B]">
-          Review confirmed reservations across the network.
-        </p>
-      </header>
-
-      <div className="rounded-2xl border border-dashed border-white/15 bg-white/[0.02] p-8 text-center">
-        <ClipboardList
-          aria-hidden="true"
-          className="mx-auto size-6 text-[#F2B441]"
-        />
-        <p className="mt-4 text-sm font-medium text-[#F4F1E8]">
-          Booking administration is next
-        </p>
-        <p className="mx-auto mt-1.5 max-w-sm text-sm leading-relaxed text-[#8FA39B]">
-          The all-bookings view will be built here.
-        </p>
-      </div>
-    </div>
-  )
-}
-
-export function DashboardBookingsContent() {
-  const { data: session, isPending } = authClient.useSession()
-  const role = roleOf(session?.user)
-
-  if (isPending) {
-    return (
-      <div
-        aria-busy="true"
-        className="h-48 animate-pulse rounded-2xl border border-white/10 bg-white/[0.03]"
-      />
-    )
-  }
-
-  return role === "PASSENGER" ? <PassengerBookings /> : <StaffBookings />
 }
